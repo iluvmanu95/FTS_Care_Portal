@@ -1,3 +1,4 @@
+﻿@inject TicketService ticketActions
 @inherits PortalDialog
 @using FTS_Care_Portal.Views.Pages.Reviews
 
@@ -39,7 +40,7 @@
                     <label>Đầu mối FTS
                         <select class="form-select" @bind="employee">
                             <option value="">Chưa phân công</option>
-                            @foreach (var name in PortalService.Staff) { <option value="@name">@name</option> }
+                            @foreach (var name in TicketService.Staff) { <option value="@name">@name</option> }
                         </select>
                     </label>
                 </div>
@@ -117,9 +118,9 @@ else
     private Task Save() => Submit(async () =>
     {
         if (view!.Me.Role == PortalRole.Admin)
-            await Portal.UpdateTicket(Id, ticket!.State, ticket.Employee, next, employee, note);
+            await ticketActions.UpdateTicket(Id, ticket!.State, ticket.Employee, next, employee, note);
         else
-            await Portal.Reply(Id, ticket!.State, decision, note);
+            await ticketActions.Reply(Id, ticket!.State, decision, note);
         await Load();
         return "Đã cập nhật " + Id + ".";
     }, close: false);

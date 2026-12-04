@@ -1,3 +1,4 @@
+﻿@inject ReviewService reviewActions
 @inherits PortalDialog
 
 @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
@@ -47,5 +48,5 @@
     }
 
     private Task Save() => Submit(async () => "Đã ghi nhận đánh giá " +
-        await Portal.CreateReview(project, TicketId, serviceScore ?? 0, staffScore ?? 0, note) + ".");
+        await reviewActions.CreateReview(project, TicketId, serviceScore ?? 0, staffScore ?? 0, note) + ".");
 }

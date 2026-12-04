@@ -1,3 +1,4 @@
+﻿@inject CustomerService customerActions
 @inherits PortalDialog
 
 @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
@@ -45,7 +46,7 @@
 
     private Task Save() => Submit(async () =>
     {
-        var sent = await Portal.CreateCustomer(code, company, selected.ToArray(), name, email, title, Navigation.BaseUri.TrimEnd('/'));
+        var sent = await customerActions.CreateCustomer(code, company, selected.ToArray(), name, email, title, Navigation.BaseUri.TrimEnd('/'));
         return sent ? "Đã tạo khách hàng và gửi email kích hoạt cho Leader." :
             "Đã tạo khách hàng. Gửi lại link kích hoạt trong màn Người dùng sau khi kiểm tra SMTP.";
     });

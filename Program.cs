@@ -41,6 +41,11 @@ builder.Services.AddSingleton<PortalStore>();
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<EmailService>();
 builder.Services.AddScoped<PortalService>();
+builder.Services.AddScoped<TicketService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<NoticeService>();
+builder.Services.AddScoped<CustomerService>();
+builder.Services.AddScoped<UserService>();
 
 var app = builder.Build();
 

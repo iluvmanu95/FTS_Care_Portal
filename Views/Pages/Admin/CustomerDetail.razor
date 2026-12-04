@@ -1,3 +1,4 @@
+﻿@inject CustomerService customerActions
 @inherits PortalDialog
 
 @if (view is { } current && current.Customers.SingleOrDefault(c => c.Code == Code) is { } customer)
@@ -59,7 +60,7 @@
 
         await Submit(async () =>
         {
-            await Portal.SetCustomerSuspended(Code, suspended);
+            await customerActions.SetCustomerSuspended(Code, suspended);
             view = await Portal.View();
             return suspended ? "Đã tạm ngưng khách hàng." : "Đã kích hoạt lại khách hàng.";
         }, close: false);

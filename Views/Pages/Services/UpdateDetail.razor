@@ -1,3 +1,4 @@
+﻿@inject NoticeService noticeActions
 @inherits PortalDialog
 
 @if (notice is not null)
@@ -17,7 +18,7 @@
     {
         try
         {
-            notice = await Portal.ReadNotice(Id);
+            notice = await noticeActions.ReadNotice(Id);
             project = (await Portal.View())?.Services.FirstOrDefault(s => s.Code == notice.Project)?.Project;
         }
         catch (PortalException failure)

@@ -1,3 +1,4 @@
+﻿@inject TicketService ticketActions
 @inherits PortalDialog
 
 @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
@@ -17,7 +18,7 @@
         <label>Mức độ ảnh hưởng
             <select class="form-select" @bind="severity" required>
                 <option value="">Chọn mức độ</option>
-                @foreach (var value in PortalService.Severities) { <option value="@value">@value</option> }
+                @foreach (var value in TicketService.Severities) { <option value="@value">@value</option> }
             </select>
         </label>
     }
@@ -39,5 +40,5 @@
         services = (await Portal.View())?.Services ?? [];
     }
 
-    private Task Save() => Submit(async () => "Đã gửi yêu cầu " + await Portal.CreateTicket(Kind, project, title, body, severity) + ".");
+    private Task Save() => Submit(async () => "Đã gửi yêu cầu " + await ticketActions.CreateTicket(Kind, project, title, body, severity) + ".");
 }

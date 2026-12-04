@@ -1,3 +1,4 @@
+﻿@inject UserService userActions
 @inherits PortalDialog
 
 @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
@@ -67,10 +68,10 @@
     {
         if (UserId is Guid id)
         {
-            await Portal.UpdateUser(id, name, title, role);
+            await userActions.UpdateUser(id, name, title, role);
             return "Đã cập nhật tài khoản.";
         }
-        var sent = await Portal.CreateUser(email, name, title, role, company, Navigation.BaseUri.TrimEnd('/'));
+        var sent = await userActions.CreateUser(email, name, title, role, company, Navigation.BaseUri.TrimEnd('/'));
         return sent ? "Đã tạo tài khoản và gửi email kích hoạt." :
             "Đã tạo tài khoản. Kiểm tra SMTP rồi chọn Gửi lại link.";
     });

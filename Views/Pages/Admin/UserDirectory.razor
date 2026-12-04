@@ -1,3 +1,4 @@
+﻿@inject UserService userActions
 @inherits PortalPage
 
 @if (View is { } view)
@@ -94,7 +95,7 @@
             return;
         try
         {
-            await Portal.SetLocked(user.Id, !user.Locked, lastLeader);
+            await userActions.SetLocked(user.Id, !user.Locked, lastLeader);
             await Refresh();
             Report(user.Locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
         }
@@ -109,7 +110,7 @@
     {
         try
         {
-            await Portal.ResendInvitation(id, Navigation.BaseUri.TrimEnd('/'));
+            await userActions.ResendInvitation(id, Navigation.BaseUri.TrimEnd('/'));
             Report("Đã gửi lại link kích hoạt.");
         }
         catch (PortalException error)
