@@ -1,4 +1,9 @@
 document.addEventListener('click', event => {
+    const closeMailbox = event.target.closest('[data-close-demo-mailbox]');
+    if (closeMailbox) {
+        closeMailbox.closest('.demo-mailbox').hidden = true;
+        return;
+    }
     const button = event.target.closest('button[data-demo-email], button[data-toggle-password]');
     if (!button)
         return;
@@ -16,6 +21,19 @@ document.addEventListener('click', event => {
         button.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
     }
 });
+
+const otpCountdown = document.querySelector('[data-otp-seconds]');
+if (otpCountdown) {
+    const expires = Date.now() + Number(otpCountdown.dataset.otpSeconds) * 1000;
+    const timer = setInterval(() => {
+        const left = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+        const minutes = String(Math.floor(left / 60)).padStart(2, '0');
+        const seconds = String(left % 60).padStart(2, '0');
+        otpCountdown.textContent = minutes + ':' + seconds;
+        if (left === 0)
+            clearInterval(timer);
+    }, 1000);
+}
 
 customElements.define('portal-otp', class extends HTMLElement {
     connectedCallback() {

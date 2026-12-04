@@ -3,6 +3,7 @@
 @layout AuthLayout
 @inject IHostEnvironment Environment
 @inject PortalService Portal
+@inject AuthService Auth
 @inject NavigationManager Navigation
 
 <PageTitle>Đăng nhập · FTS Care Portal</PageTitle>
@@ -19,7 +20,10 @@
         <form method="post" action="/auth/verify" class="auth-card-body">
             <AntiforgeryToken />
             <div class="auth-steps"><span>1. Tài khoản</span><span class="on" aria-current="step">2. Mã OTP</span></div>
-            <p>Nhập mã gồm 6 chữ số đã gửi tới email của bạn. Mã chỉ dùng một lần và có hiệu lực 5 phút.</p>
+            @if (otp is not null)
+            {
+                <p>Mã gồm 6 chữ số dành cho <strong>@otp.MaskedEmail</strong>. Mã chỉ dùng một lần.</p>
+            }
             @if (!string.IsNullOrWhiteSpace(Error)) { <div class="alert alert-danger" role="alert">@Error</div> }
             @if (Sent) { <div class="alert alert-success" role="status">Đã gửi mã mới.</div> }
             <portal-otp class="otp-digits" role="group" aria-label="Mã OTP">
@@ -30,6 +34,13 @@
                            pattern="[0-9]" maxlength="6" aria-label="@($"Chữ số {digit}")" autofocus="@(digit == 1)" required />
                 }
             </portal-otp>
+            @if (otp is not null)
+            {
+                <div class="otp-meta">
+                    <span>Mã hết hạn sau <strong data-otp-seconds="@otp.SecondsLeft">@TimeSpan.FromSeconds(otp.SecondsLeft).ToString(@"mm\:ss")</strong></span>
+                    <span>Còn <strong>@otp.AttemptsLeft</strong> lần nhập</span>
+                </div>
+            }
             <button type="submit" class="btn btn-primary auth-submit">Xác nhận</button>
         </form>
         <div class="auth-actions">
@@ -71,6 +82,26 @@
         </form>
     }
 </section>
+@if (otp?.DemoCode is { } demoCode)
+{
+    <aside class="portal-card demo-mailbox" aria-label="Hộp thư mô phỏng">
+        <header class="card-title">
+            <div><h2>Hộp thư mô phỏng</h2><p>Chỉ hiển thị cho tài khoản demo trên máy local.</p></div>
+            <button type="button" class="portal-icon" data-close-demo-mailbox aria-label="Ẩn hộp thư">×</button>
+        </header>
+        <div class="demo-mail-meta">
+            <span>Từ: <strong>FTS Care &lt;portal@fts.test&gt;</strong></span>
+            <span>Đến: <strong>@otp.DemoEmail</strong></span>
+            <span>Tiêu đề: <strong>Mã OTP FTS Care Portal</strong></span>
+        </div>
+        <div class="auth-card-body">
+            <p>Xin chào @otp.DemoName,</p>
+            <p>Mã xác thực đăng nhập của bạn là:</p>
+            <strong class="demo-mail-code">@demoCode</strong>
+            <small>Mã hết hạn sau 5 phút. Không chia sẻ mã này với bất kỳ ai.</small>
+        </div>
+    </aside>
+}
 @if (Step != "otp" && Environment.IsDevelopment())
 {
     <section class="portal-card demo-accounts">
@@ -95,10 +126,15 @@
 @if (Environment.IsDevelopment()) { <p class="auth-foot">Phiên bản demo · dữ liệu giả lập</p> }
 
 @code {
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
     [SupplyParameterFromQuery] public string? Step { get; set; }
     [SupplyParameterFromQuery] public string? Error { get; set; }
     [SupplyParameterFromQuery] public bool Activated { get; set; }
     [SupplyParameterFromQuery] public bool Sent { get; set; }
+    private AuthService.OtpPage? otp;
+
+    protected override void OnParametersSet() =>
+        otp = Step == "otp" ? Auth.GetOtpPage(HttpContext) : null;
     private readonly (PortalRole Role, string Email, string Company)[] demoAccounts =
     [
         (PortalRole.Admin, "admin@fts.vn", "FTS"),

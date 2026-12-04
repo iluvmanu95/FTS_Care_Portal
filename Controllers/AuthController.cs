@@ -9,7 +9,6 @@ namespace FTS_Care_Portal.Controllers;
 [ValidateAntiForgeryToken]
 public sealed class AuthController(AuthService auth) : Controller
 {
-    private const string OtpCookie = "FTS.Otp";
     private const string OtpPage = "/login?step=otp";
 
     [HttpPost("login")]
@@ -20,8 +19,8 @@ public sealed class AuthController(AuthService auth) : Controller
 
         try
         {
-            var challenge = await auth.Start(form["email"].ToString(), form["password"].ToString(), ReadChallenge());
-            Response.Cookies.Append(OtpCookie, challenge.ToString(), new CookieOptions
+            var challenge = await auth.Start(form["email"].ToString(), form["password"].ToString(), ReadChallenge(), HttpContext);
+            Response.Cookies.Append(AuthService.OtpCookie, challenge.ToString(), new CookieOptions
             {
                 HttpOnly = true,
                 Secure = Request.IsHttps,
@@ -45,7 +44,7 @@ public sealed class AuthController(AuthService auth) : Controller
                 ? legacyCode.ToString()
                 : string.Concat(Enumerable.Range(1, 6).Select(digit => form[$"digit{digit}"].ToString()));
             var principal = auth.Verify(ReadChallenge(), code);
-            Response.Cookies.Delete(OtpCookie);
+            Response.Cookies.Delete(AuthService.OtpCookie);
             await HttpContext.SignInAsync("Portal", principal);
             return LocalRedirect("/");
         }
@@ -60,8 +59,8 @@ public sealed class AuthController(AuthService auth) : Controller
     {
         try
         {
-            await auth.Resend(ReadChallenge());
-            return LocalRedirect(OtpPage + "&sent=true");
+            var sent = await auth.Resend(ReadChallenge(), HttpContext);
+            return LocalRedirect(sent ? OtpPage + "&sent=true" : OtpPage);
         }
         catch (PortalException error)
         {
@@ -98,7 +97,7 @@ public sealed class AuthController(AuthService auth) : Controller
         }
     }
 
-    private Guid ReadChallenge() => Guid.TryParse(Request.Cookies[OtpCookie], out var key) ? key : Guid.Empty;
+    private Guid ReadChallenge() => Guid.TryParse(Request.Cookies[AuthService.OtpCookie], out var key) ? key : Guid.Empty;
 
     private IActionResult FormError(string page, string message) =>
         LocalRedirect(QueryHelpers.AddQueryString(page, "error", message));

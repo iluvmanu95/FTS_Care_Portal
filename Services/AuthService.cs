@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using FTS_Care_Portal.Data;
@@ -8,8 +9,9 @@ namespace FTS_Care_Portal.Services;
 
 public sealed class PortalException(string message) : Exception(message);
 
-public sealed class AuthService(PortalStore store, EmailService email, TimeProvider clock)
+public sealed class AuthService(PortalStore store, EmailService email, TimeProvider clock, IHostEnvironment environment)
 {
+    internal const string OtpCookie = "FTS.Otp";
     private record Otp(Guid UserId, string Code, DateTimeOffset SentAt, int Attempts);
     private record Session(Guid UserId, DateTimeOffset Last);
     private record Invitation(Guid UserId, DateTimeOffset Until);
@@ -19,7 +21,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
     private readonly PasswordHasher<PortalUser> hasher = new();
     private DateTimeOffset Now => clock.GetUtcNow();
 
-    public async Task<Guid> Start(string address, string password, Guid? previous)
+    public async Task<Guid> Start(string address, string password, Guid? previous, HttpContext context)
     {
         Guid challenge = Guid.NewGuid();
         Otp otp;
@@ -52,7 +54,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
         }
         try
         {
-            await SendOtp(address, otp);
+            await DeliverOtp(challenge, address, otp, context);
             return challenge;
         }
         catch
@@ -63,7 +65,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
         }
     }
 
-    public async Task Resend(Guid key)
+    public async Task<bool> Resend(Guid key, HttpContext context)
     {
         Otp old;
         Otp next;
@@ -80,7 +82,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
         }
         try
         {
-            await SendOtp(address, next);
+            return await DeliverOtp(key, address, next, context);
         }
         catch
         {
@@ -89,6 +91,38 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
                     challenges[key] = old;
             throw;
         }
+    }
+
+    internal sealed record OtpPage(string MaskedEmail, int SecondsLeft, int AttemptsLeft,
+        string? DemoCode, string? DemoEmail, string? DemoName);
+
+    internal OtpPage? GetOtpPage(HttpContext context)
+    {
+        if (!Guid.TryParse(context.Request.Cookies[OtpCookie], out var key))
+            return null;
+
+        lock (store.Gate)
+        {
+            if (!challenges.TryGetValue(key, out var otp) || otp.SentAt.AddMinutes(10) <= Now ||
+                store.Users.GetValueOrDefault(otp.UserId) is not { Locked: false } user)
+                return null;
+            var secondsLeft = Math.Max(0, (int)Math.Ceiling((otp.SentAt.AddMinutes(5) - Now).TotalSeconds));
+            var attemptsLeft = Math.Max(0, 5 - otp.Attempts);
+            var showDemo = IsLocalDevelopment(context) && user.IsDemo && secondsLeft > 0 && attemptsLeft > 0;
+            var masked = user.Email[0] + "***" + user.Email[user.Email.LastIndexOf('@')..];
+            return new(masked, secondsLeft, attemptsLeft, showDemo ? otp.Code : null,
+                showDemo ? user.Email : null, showDemo ? user.Name : null);
+        }
+    }
+
+    private bool IsLocalDevelopment(HttpContext context)
+    {
+        var host = context.Request.Host.Host;
+        var peer = context.Connection.RemoteIpAddress;
+        return environment.IsDevelopment() && peer is not null &&
+            IPAddress.IsLoopback(peer.IsIPv4MappedToIPv6 ? peer.MapToIPv4() : peer) &&
+            (string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+             IPAddress.TryParse(host, out var address) && IPAddress.IsLoopback(address));
     }
 
     public ClaimsPrincipal Verify(Guid key, string code)
@@ -220,6 +254,22 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
     private static Otp NewOtp(Guid userId, DateTimeOffset now, int attempts) =>
         new(userId, RandomNumberGenerator.GetInt32(1_000_000).ToString("D6"), now, attempts);
 
-    private Task SendOtp(string address, Otp otp) =>
-        email.Send(address, "Mã OTP FTS Care Portal", $"Mã xác thực: {otp.Code}. Có hiệu lực trong 5 phút.");
+    private async Task<bool> DeliverOtp(Guid key, string address, Otp otp, HttpContext context)
+    {
+        try
+        {
+            await email.Send(address, "Mã OTP FTS Care Portal", $"Mã xác thực: {otp.Code}. Có hiệu lực trong 5 phút.");
+            return true;
+        }
+        catch (PortalException) when (IsLocalDevelopment(context))
+        {
+            lock (store.Gate)
+            {
+                if (challenges.GetValueOrDefault(key) == otp &&
+                    store.Users.GetValueOrDefault(otp.UserId) is { IsDemo: true, Locked: false })
+                    return false;
+            }
+            throw;
+        }
+    }
 }

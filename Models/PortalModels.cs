@@ -8,7 +8,7 @@ public enum TicketState { Received, InProgress, AwaitingConfirmation, AwaitingAp
 public record Customer(string Code, string Name, string[] Services, DateTimeOffset Since);
 public record PortalUser(Guid Id, string Email, string Name, string Title, PortalRole Role, string? Company,
     string? PasswordHash = null, bool Locked = false, DateTimeOffset? LastLogin = null,
-    int Failures = 0, DateTimeOffset? LockUntil = null);
+    int Failures = 0, DateTimeOffset? LockUntil = null, bool IsDemo = false);
 public record ServiceCatalogItem(string Code, string Name, string Project, string Description, string Version, string Contact);
 public record TicketEvent(string Author, string Note, DateTimeOffset Date);
 public record Ticket(string Id, Guid AuthorId, string Company, string Project, TicketKind Kind, string Title,
