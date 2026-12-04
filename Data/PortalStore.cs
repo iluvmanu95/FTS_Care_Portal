@@ -31,9 +31,9 @@ public sealed class PortalStore
             DemoSeed.Load(this);
     }
 
-    internal void Log(PortalUser? user, string email, string action, DateTimeOffset now)
+    internal void Log(PortalUser? user, string email, string action, DateTimeOffset now, string? detail = null)
     {
-        Logs.Insert(0, new(now, email, user?.Company, action));
+        Logs.Insert(0, new(now, email, user?.Company, action, detail));
         if (Logs.Count > 500)
             Logs.RemoveAt(500);
     }

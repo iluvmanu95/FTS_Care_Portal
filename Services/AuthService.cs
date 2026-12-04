@@ -139,7 +139,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
             if (code != otp.Code)
             {
                 challenges[key] = otp with { Attempts = otp.Attempts + 1 };
-                store.Log(user, user.Email, "Sai OTP", now);
+                store.Log(user, user.Email, "Sai OTP", now, $"Còn {4 - otp.Attempts} lần nhập");
                 throw new PortalException(otp.Attempts == 4 ? "Đã hết lượt nhập OTP. Hãy đăng nhập lại." : "Mã OTP không đúng.");
             }
 
@@ -147,7 +147,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
             var id = Guid.NewGuid();
             sessions.Add(id, new(user.Id, now));
             store.Users[user.Id] = user with { LastLogin = now };
-            store.Log(user, user.Email, "Đăng nhập thành công", now);
+            store.Log(user, user.Email, "Đăng nhập thành công", now, "Xác thực OTP email");
             return new(new ClaimsIdentity([
                 new Claim("portal-session", id.ToString()),
                 new Claim(ClaimTypes.Name, user.Name),

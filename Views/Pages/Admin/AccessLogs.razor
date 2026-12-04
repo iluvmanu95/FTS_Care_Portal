@@ -28,12 +28,21 @@
         <RadzenDataGrid Data="Filtered(view)" TItem="AccessLog" AllowPaging="true" PageSize="15" EmptyText="Chưa có nhật ký.">
             <Columns>
                 <RadzenDataGridColumn TItem="AccessLog" Title="Thời gian"><Template Context="row">@row.Date.LocalDate()</Template></RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="AccessLog" Property="Email" Title="Email" />
+                <RadzenDataGridColumn TItem="AccessLog" Title="Người dùng">
+                    <Template Context="row">
+                        @(view.Users.FirstOrDefault(user => user.Company == row.Company &&
+                            string.Equals(user.Email, row.Email, StringComparison.OrdinalIgnoreCase))?.Name ?? "—")
+                        <span class="d-block small text-muted">@row.Email</span>
+                    </Template>
+                </RadzenDataGridColumn>
                 @if (admin)
                 {
                     <RadzenDataGridColumn TItem="AccessLog" Title="Đơn vị"><Template Context="row">@(row.Company is null ? "FTS" : Company(row.Company))</Template></RadzenDataGridColumn>
                 }
                 <RadzenDataGridColumn TItem="AccessLog" Property="Event" Title="Sự kiện" />
+                <RadzenDataGridColumn TItem="AccessLog" Title="Chi tiết">
+                    <Template Context="row">@(string.IsNullOrWhiteSpace(row.Detail) ? "—" : row.Detail)</Template>
+                </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
     </section>

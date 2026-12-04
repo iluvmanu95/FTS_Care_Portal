@@ -63,7 +63,7 @@ internal static class DemoSeed
         }
 
         store.Logs.AddRange(Rows("logs").Select(row =>
-            new AccessLog(Date(row, "at"), Text(row, "email"), Optional(row, "company"), Text(row, "event"))));
+            new AccessLog(Date(row, "at"), Text(row, "email"), Optional(row, "company"), Text(row, "event"), Optional(row, "detail"))));
     }
 
     private static int Number(string id) => int.Parse(id.AsSpan(id.IndexOf('-') + 1), System.Globalization.CultureInfo.InvariantCulture);

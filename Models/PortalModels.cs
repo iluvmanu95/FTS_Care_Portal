@@ -17,7 +17,7 @@ public record Ticket(string Id, Guid AuthorId, string Company, string Project, T
 public record Review(string Id, Guid AuthorId, string Company, string Project, string? TicketId,
     string Employee, int ServiceScore, int StaffScore, string Note, DateTimeOffset Date);
 public record ServiceNotice(string Id, string Kind, string Project, string Title, string Text, DateTimeOffset Date);
-public record AccessLog(DateTimeOffset Date, string Email, string? Company, string Event);
+public record AccessLog(DateTimeOffset Date, string Email, string? Company, string Event, string? Detail = null);
 public record UserInfo(Guid Id, string Email, string Name, string Title, PortalRole Role, string? Company,
     bool Locked, bool Activated, DateTimeOffset? LastLogin)
 {

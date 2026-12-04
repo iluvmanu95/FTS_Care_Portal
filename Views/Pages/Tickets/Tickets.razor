@@ -25,7 +25,7 @@
     </header>
     <section class="portal-card">
         <div class="portal-filters">
-            <input class="form-control" type="search" placeholder="Tìm theo mã hoặc tiêu đề" aria-label="Tìm yêu cầu" @bind="search" @bind:event="oninput" />
+            <input class="form-control" type="search" placeholder="Tìm theo mã, tiêu đề hoặc nội dung" aria-label="Tìm yêu cầu" @bind="search" @bind:event="oninput" />
             @if (view.Me.Role == PortalRole.Admin)
             {
                 <select class="form-select" aria-label="Khách hàng" @bind="company">
@@ -70,7 +70,9 @@
     private IEnumerable<Ticket> Filtered(PortalView view) => view.Tickets.Where(t =>
         (company == "" || t.Company == company) && (project == "" || t.Project == project) &&
         (state == "" || t.State.ToString() == state) && (!unassigned || t.Employee is null) &&
-        (t.Id.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || t.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+        (t.Id.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+         t.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+         t.Body.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
 
     private static string Title(PortalRole role) => role switch
     {
