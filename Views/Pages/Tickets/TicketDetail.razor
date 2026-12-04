@@ -4,6 +4,11 @@
 
 @if (ticket is { } item && view is not null)
 {
+    var leader = view.Me.Role == PortalRole.Leader;
+    var canConfirm = item.Kind == TicketKind.Issue && item.State == TicketState.AwaitingConfirmation &&
+        (item.AuthorId == view.Me.Id || leader);
+    var canApprove = item.Kind == TicketKind.Upgrade && item.State == TicketState.AwaitingApproval && leader;
+    var leaders = string.Join(", ", view.Users.Where(u => u.Company == item.Company && u.Role == PortalRole.Leader).Select(u => u.Name));
     <div class="ticket-title"><h3>@item.Title</h3><span class="status-chip" data-state="@item.State">@item.State.Label()</span></div>
     <dl class="portal-info">
         <div><dt>Khách hàng</dt><dd>@view.Customers.FirstOrDefault(c => c.Code == item.Company)?.Name</dd></div>
@@ -13,6 +18,7 @@
         <div><dt>Đầu mối FTS</dt><dd>@(item.Employee ?? "Chưa phân công")</dd></div>
         <div><dt>Loại</dt><dd>@item.Kind.Label() @item.Severity</dd></div>
     </dl>
+    <small class="cell-note">Nội dung</small>
     <p class="preserve-lines">@item.Body</p>
     <h4>Trao đổi và tiến độ</h4>
     @if (item.Events.Count == 0) { <p class="text-muted">Chưa có cập nhật.</p> }
@@ -32,12 +38,12 @@
             {
                 <h4>Xử lý của FTS</h4>
                 <div class="form-split">
-                    <label>Trạng thái
+                    <label><span>Trạng thái</span>
                         <select class="form-select" @bind="next">
                             @foreach (var status in Enum.GetValues<TicketState>()) { <option value="@status">@status.Label()</option> }
                         </select>
                     </label>
-                    <label>Đầu mối FTS
+                    <label><span>Đầu mối FTS</span>
                         <select class="form-select" @bind="employee">
                             <option value="">Chưa phân công</option>
                             @foreach (var name in TicketService.Staff) { <option value="@name">@name</option> }
@@ -45,13 +51,13 @@
                     </label>
                 </div>
             }
-            else if (item.State == TicketState.AwaitingConfirmation ||
-                (item.State == TicketState.AwaitingApproval && view.Me.Role == PortalRole.Leader))
+            else if (canConfirm || canApprove)
             {
-                <label>Quyết định
+                <p class="alert alert-info">@(canApprove ? "Với vai trò Leader, bạn duyệt hoặc đề nghị điều chỉnh phương án FTS đưa ra." : "FTS đang chờ xác nhận kết quả khắc phục.")</p>
+                <label><span>@(canApprove ? "Quyết định của Leader" : "Xác nhận của bạn")</span>
                     <select class="form-select" @bind="decision">
                         <option value="">Chỉ gửi trao đổi</option>
-                        @if (item.State == TicketState.AwaitingConfirmation)
+                        @if (canConfirm)
                         {
                             <option value="Close">Đã khắc phục, đóng yêu cầu</option>
                             <option value="Reopen">Vẫn còn lỗi, xử lý tiếp</option>
@@ -66,24 +72,35 @@
             }
             else if (item.State == TicketState.AwaitingApproval)
             {
-                <p class="alert alert-info">Phương án đang chờ Leader duyệt.</p>
+                <p class="alert alert-info">Phương án đang chờ Leader @leaders duyệt. Bạn vẫn có thể gửi trao đổi cho FTS.</p>
             }
-            <label>@(view.Me.Role == PortalRole.Admin ? "Phản hồi cho khách hàng" : "Tin nhắn cho FTS")
-                <textarea class="form-control" @bind="note" maxlength="1500" rows="3"></textarea>
+            <label><span>@(view.Me.Role == PortalRole.Admin ? "Phản hồi cho khách hàng" : "Tin nhắn cho FTS")</span>
+                <textarea class="form-control" @bind="note" maxlength="1500" rows="3"
+                          placeholder="@(view.Me.Role == PortalRole.Admin ? "Nội dung hiển thị trong trao đổi của khách hàng" : "Bổ sung thông tin hoặc hỏi về tiến độ…")"></textarea>
             </label>
+            @if (view.Me.Role == PortalRole.Admin)
+            {
+                <small class="text-muted">Chọn “Chờ bạn xác nhận” khi đã khắc phục sự cố. Chọn “Chờ bạn duyệt” để gửi phương án nâng cấp cho Leader @(leaders.Length > 0 ? leaders : "khách hàng").</small>
+            }
             <div class="portal-actions">
                 <RadzenButton Text="Đóng" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
-                <RadzenButton Text="Lưu cập nhật" ButtonType="ButtonType.Submit" Disabled="Busy" />
+                <RadzenButton Text="@(view.Me.Role == PortalRole.Admin ? "Lưu xử lý" : "Gửi cập nhật")" ButtonType="ButtonType.Submit" Disabled="Busy" />
             </div>
         </form>
     }
-    else if (view.ReviewedTickets.Contains(Id))
-    {
-        <p class="text-muted">Yêu cầu này đã được đánh giá.</p>
-    }
     else
     {
-        <RadzenButton Text="Đánh giá lần hỗ trợ này" Click="Review" />
+        @if (view.ReviewedTickets.Contains(Id))
+        {
+            <p class="text-muted">Yêu cầu này đã được đánh giá.</p>
+        }
+        <div class="portal-actions">
+            <RadzenButton Text="Đóng" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" />
+            @if (!view.ReviewedTickets.Contains(Id) && (item.AuthorId == view.Me.Id || leader))
+            {
+                <RadzenButton Text="Đánh giá lần hỗ trợ này" Click="Review" />
+            }
+        </div>
     }
 }
 else

@@ -1,31 +1,75 @@
 ﻿@inject CustomerService customerActions
 @inherits PortalDialog
+@inject UserService userActions
 @using FTS_Care_Portal.Views.Pages.Users
+@using FTS_Care_Portal.Views.Pages.Tickets
 
 @if (view is { } current && current.Customers.SingleOrDefault(c => c.Code == Code) is { } customer)
 {
-    <p><strong>@customer.Code</strong> · @string.Join(", ", current.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</p>
-    <p>Trạng thái <span class="status-chip @(customer.Suspended ? "chip-warn" : "chip-ok")">@(customer.Suspended ? "Tạm ngưng" : "Hoạt động")</span></p>
+    var users = current.Users.Where(u => u.Company == Code).ToArray();
+    var tickets = current.Tickets.Where(t => t.Company == Code).ToArray();
+    <dl class="portal-info">
+        <div><dt>Mã khách hàng</dt><dd>@customer.Code</dd></div>
+        <div><dt>Khách hàng từ</dt><dd>@customer.Since.LocalDate("dd/MM/yyyy")</dd></div>
+        <div><dt>Trạng thái</dt><dd><span class="status-chip @(customer.Suspended ? "chip-warn" : "chip-ok")">@(customer.Suspended ? "Tạm ngưng" : "Hoạt động")</span></dd></div>
+        <div><dt>Dịch vụ</dt><dd>@string.Join(", ", current.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</dd></div>
+        <div><dt>Yêu cầu đang mở</dt><dd>@tickets.Count(t => t.State != TicketState.Closed)</dd></div>
+        <div><dt>Đăng nhập gần nhất</dt><dd>@(users.Max(u => u.LastLogin)?.LocalDate() ?? "—")</dd></div>
+    </dl>
     @if (Error is not null)
     {
         <div class="alert alert-danger" role="alert">@Error</div>
     }
-    <RadzenDataGrid Data="current.Users.Where(u => u.Company == Code)" TItem="UserInfo" EmptyText="Chưa có tài khoản.">
+    <div class="portal-dialog-heading">
+        <h3>Người dùng (@users.Length)</h3>
+        <RadzenButton Text="Thêm người dùng" Variant="Variant.Outlined" Click="AddUser" />
+    </div>
+    <RadzenDataGrid Data="users" TItem="UserInfo" EmptyText="Chưa có người dùng.">
         <Columns>
-            <RadzenDataGridColumn TItem="UserInfo" Property="Name" Title="Họ tên" />
-            <RadzenDataGridColumn TItem="UserInfo" Property="Email" Title="Email" />
+            <RadzenDataGridColumn TItem="UserInfo" Title="Họ tên">
+                <Template Context="user">
+                    <button class="portal-link" @onclick="@(() => OpenDetail<UserForm>("Thông tin người dùng", nameof(UserForm.UserId), user.Id))">@user.Name</button>
+                    <small class="cell-note">@user.Email</small>
+                </Template>
+            </RadzenDataGridColumn>
             <RadzenDataGridColumn TItem="UserInfo" Title="Vai trò"><Template Context="user">@user.Role.Label()</Template></RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserInfo" Title="Đăng nhập gần nhất"><Template Context="user">@(user.LastLogin?.LocalDate() ?? "—")</Template></RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserInfo" Title="Trạng thái">
+                <Template Context="user"><span class="status-chip @(user.Locked ? "chip-bad" : user.Activated ? "chip-ok" : "chip-warn")">@(user.Locked ? "Đã khóa" : user.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="UserInfo" Title="Thao tác">
+                <Template Context="user">
+                    @if (user.Id != current.Me.Id)
+                    {
+                        <button class="portal-link" disabled="@(Busy || confirming)" @onclick="() => ToggleUser(user)">@(user.Locked ? "Mở khóa" : "Khóa")</button>
+                    }
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+    <h3 class="mt-3">Yêu cầu gần đây</h3>
+    <RadzenDataGrid Data="tickets.Take(5)" TItem="Ticket" EmptyText="Chưa có yêu cầu phù hợp.">
+        <Columns>
+            <RadzenDataGridColumn TItem="Ticket" Property="Id" Title="Mã" />
+            <RadzenDataGridColumn TItem="Ticket" Title="Tiêu đề">
+                <Template Context="ticket">
+                    <button class="portal-link" @onclick="() => OpenDetail<TicketDetail>(ticket.Id, nameof(TicketDetail.Id), ticket.Id)">@ticket.Title</button>
+                    <small class="cell-note">@customer.Name · @current.Services.FirstOrDefault(s => s.Code == ticket.Project)?.Name · @ticket.Date.LocalDate("dd/MM/yyyy")</small>
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="Ticket" Title="Trạng thái">
+                <Template Context="ticket"><span class="status-chip" data-state="@ticket.State">@ticket.State.Label()</span></Template>
+            </RadzenDataGridColumn>
         </Columns>
     </RadzenDataGrid>
     <div class="portal-actions mt-3">
         <a class="btn btn-outline-secondary" href="@("/users?company=" + Code)" @onclick="() => Dialog.Close()">Quản lý người dùng</a>
-        <RadzenButton Text="Thêm tài khoản" Click="AddUser" />
-    </div>
-    <div class="portal-actions mt-3">
         <RadzenButton Text="@(customer.Suspended ? "Kích hoạt lại" : "Tạm ngưng khách hàng")"
+                      class="@(!customer.Suspended ? "portal-danger" : null)"
+                      Variant="@(customer.Suspended ? Variant.Outlined : Variant.Filled)"
                       ButtonStyle="@(customer.Suspended ? ButtonStyle.Secondary : ButtonStyle.Danger)"
                       Disabled="@(Busy || confirming)" Click="@(() => ChangeStatus(customer))" />
-        <RadzenButton Text="Đóng" ButtonStyle="ButtonStyle.Secondary" Click="@(() => Dialog.Close())" />
+        <RadzenButton Text="Đóng" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" />
     </div>
 }
 
@@ -35,10 +79,40 @@
     private bool confirming;
     protected override async Task OnInitializedAsync() => view = await Portal.View();
 
-    private async Task AddUser()
+    private Task AddUser() => OpenDetail<UserForm>("Thêm người dùng", nameof(UserForm.CompanyCode), Code);
+
+    private async Task OpenDetail<T>(string title, string parameter, object value) where T : ComponentBase
     {
-        await Dialog.OpenAsync<UserForm>("Thêm tài khoản", new() { [nameof(UserForm.CompanyCode)] = Code });
+        await Dialog.OpenAsync<T>(title, new() { [parameter] = value },
+            new DialogOptions { Width = "min(720px, calc(100% - 24px))" });
         view = await Portal.View();
+    }
+
+    private async Task ToggleUser(UserInfo user)
+    {
+        var lastLeader = !user.Locked && user.Activated && user.Role == PortalRole.Leader &&
+            view!.Users.Count(u => u.Company == user.Company && u.Role == PortalRole.Leader && u.Activated && !u.Locked) == 1;
+        if (lastLeader)
+        {
+            confirming = true;
+            try
+            {
+                if (await Dialog.Confirm("Đây là Leader hoạt động cuối cùng của công ty. Vẫn khóa tài khoản?",
+                    "Xác nhận khóa", new() { OkButtonText = "Khóa", CancelButtonText = "Hủy" }) != true)
+                    return;
+            }
+            finally
+            {
+                confirming = false;
+            }
+        }
+
+        await Submit(async () =>
+        {
+            await userActions.SetLocked(user.Id, !user.Locked, lastLeader);
+            view = await Portal.View();
+            return user.Locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.";
+        }, close: false);
     }
 
     private async Task ChangeStatus(Customer customer)

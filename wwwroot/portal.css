@@ -64,7 +64,7 @@ body {
 .portal-heading p { color: var(--portal-muted); margin: 2px 0 0; }
 .portal-actions, .portal-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .portal-heading .portal-actions, .portal-form .portal-actions { justify-content: flex-end; }
-.portal-form .portal-actions { border-top: 1px solid var(--portal-line); margin-top: 2px; padding-top: 12px; }
+.portal-form .portal-actions { border-top: 1px solid var(--portal-line); margin: 4px -16px -16px; padding: 12px 16px; }
 .portal-filters { padding: 10px 16px; background: #fafbfc; border-bottom: 1px solid var(--portal-line); }
 .portal-filters > input { width: 240px; max-width: 100%; }
 .portal-filters > select { width: 190px; max-width: 100%; }
@@ -125,6 +125,8 @@ body {
 .portal-shell .rz-button:not([disabled]):hover, .rz-dialog .rz-button:not([disabled]):hover, .auth-shell .btn-primary:hover { background: var(--portal-accent-dark); border-color: var(--portal-accent-dark); }
 .portal-shell .rz-button.rz-variant-outlined:not([disabled]), .rz-dialog .rz-button.rz-variant-outlined:not([disabled]), .portal-shell .btn-outline-primary { color: var(--portal-ink); background: #fff; border: 1px solid var(--portal-line); }
 .portal-shell .rz-button.rz-variant-outlined:hover, .rz-dialog .rz-button.rz-variant-outlined:hover, .portal-shell .btn-outline-primary:hover { background: #fafbfc; }
+.rz-dialog .rz-button.portal-danger:not([disabled]) { background: #b3392f; border-color: #b3392f; }
+.rz-dialog .rz-button.portal-danger:not([disabled]):hover { background: #982f27; border-color: #982f27; }
 .portal-shell a.btn, .auth-shell .btn { display: inline-flex; align-items: center; justify-content: center; }
 .auth-shell .btn-primary { background: var(--portal-accent); border-color: var(--portal-accent); }
 .portal-shell :is(.form-control, .form-select), .rz-dialog :is(.form-control, .form-select), .auth-shell .form-control, .otp-digits input {
@@ -134,12 +136,22 @@ body {
 .portal-shell textarea.form-control, .rz-dialog textarea.form-control { height: auto; min-height: 92px; padding: 8px 10px; resize: vertical; }
 .portal-shell :is(.form-control, .form-select):focus, .rz-dialog :is(.form-control, .form-select):focus, .auth-shell .form-control:focus, .otp-digits input:focus { border-color: var(--portal-accent); box-shadow: 0 0 0 1px var(--portal-accent); outline: none; }
 .portal-form { display: grid; gap: 12px; }
-.portal-form label { font-size: 12px; color: var(--portal-muted); }
-.portal-form label :is(input.form-control, select.form-select, textarea) { margin-top: 4px; }
-.portal-form legend { font-size: inherit; font-weight: 600; }
+.portal-form label, .portal-form legend { font-size: 12px; color: var(--portal-muted); }
+.portal-form label:has(> span:first-child) { display: grid; gap: 4px; align-content: start; }
+.portal-form label:has(> :is(input, select, textarea)[required]) > span:first-child::after { content: " *"; color: #b3392f; }
+.portal-form legend { float: none; width: auto; margin: 0 0 4px; }
+.portal-form fieldset { min-width: 0; }
+.portal-form-checks { display: flex; gap: 4px 16px; flex-wrap: wrap; min-height: 34px; align-items: center; }
+.portal-form-checks .inline-check { gap: 6px; font-size: 13px; color: var(--portal-ink); }
+.portal-form-checks input { width: 15px; height: 15px; margin: 0 3px 0 4px; accent-color: var(--portal-accent); }
+.portal-form > :is(p, dl) { margin: 0; }
+.rz-dialog .portal-form h4 { margin: 4px 0 0; }
 .form-split, .portal-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.portal-info { background: #fafbfc; border: 1px solid var(--portal-light-line); border-radius: 4px; padding: 10px 12px; }
+.portal-info { grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fafbfc; border: 1px solid var(--portal-light-line); border-radius: 4px; padding: 10px 12px; }
 .portal-info dd { margin: 0; }
+.portal-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.portal-dialog-heading h3 { margin: 0; }
+.portal-table-foot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 9px 16px; border-top: 1px solid var(--portal-light-line); color: var(--portal-muted); font-size: 12px; }
 .portal-info dt { color: var(--portal-muted); font-size: 12px; font-weight: 400; }
 .ticket-title { align-items: start; margin-bottom: 12px; }
 .ticket-title h3, .rz-dialog h4 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
@@ -147,11 +159,13 @@ body {
 .timeline-entry { border: 1px solid var(--portal-light-line); border-radius: 4px; padding: 9px 12px; margin: 0 0 8px; }
 .timeline-entry p { margin: 0; }
 .timeline-entry time { color: var(--portal-muted); font-size: 12px; }
-.rz-dialog { border: 1px solid var(--portal-line); border-radius: 6px; box-shadow: 0 12px 40px rgba(29, 35, 44, .18); }
-.rz-dialog .rz-dialog-titlebar { padding: 12px 16px; border-bottom: 1px solid var(--portal-line); background: #fff; }
+.rz-dialog { max-height: calc(100dvh - 32px); border: 1px solid var(--portal-line); border-radius: 6px; box-shadow: 0 12px 40px rgba(29, 35, 44, .18); }
+.rz-dialog .rz-dialog-titlebar { align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--portal-line); background: #fff; }
 .rz-dialog .rz-dialog-title { font-size: 15px; font-weight: 600; color: var(--portal-ink); }
+.rz-dialog .rz-dialog-titlebar-close { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid var(--portal-line); border-radius: 4px; color: var(--portal-ink); background: #fff; }
+.rz-dialog .rz-dialog-titlebar-close:hover { background: #fafbfc; }
 .rz-dialog .rz-dialog-content { padding: 16px; color: var(--portal-ink); }
-.services-columns .portal-card > .portal-info { margin: 12px 16px; border: 0; padding: 0; background: #fff; }
+.services-columns .portal-card > .portal-info { grid-template-columns: 120px minmax(0, 1fr); gap: 6px 12px; margin: 12px 16px; border: 0; padding: 0; background: #fff; }
 .services-columns .portal-card > .portal-actions { padding: 10px 16px; border-top: 1px solid var(--portal-light-line); }
 
 .auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; }
@@ -174,7 +188,7 @@ body {
 .otp-digits input { width: 44px; min-width: 0; height: 46px; padding: 0; text-align: center; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .otp-digits input:focus { outline: 2px solid var(--portal-accent); outline-offset: 1px; }
 .auth-submit { width: 100%; }
-.demo-mailbox { position: fixed; bottom: 20px; right: 20px; width: min(340px, calc(100% - 40px)); box-shadow: 0 8px 28px rgba(29, 35, 44, .16); }
+.demo-mailbox { position: fixed; z-index: 15; bottom: 20px; right: 20px; width: min(340px, calc(100% - 40px)); box-shadow: 0 8px 28px rgba(29, 35, 44, .16); }
 .demo-mail-code { color: var(--portal-accent); font-size: 22px; letter-spacing: 6px; }
 .demo-mail-meta { display: grid; gap: 2px; padding: 10px 14px; border-bottom: 1px solid var(--portal-light-line); font-size: 12px; color: var(--portal-muted); }
 .otp-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; color: var(--portal-muted); font-size: 12px; }
@@ -192,14 +206,21 @@ body {
 :is(.portal-shell, .auth-shell, .rz-dialog) :is(a, button, summary):focus-visible { outline: 2px solid var(--portal-accent); outline-offset: 1px; }
 
 @media (max-width: 1100px) {
-    .demo-mailbox { position: static; width: auto; }
     .portal-columns { grid-template-columns: minmax(0, 1fr); }
     .portal-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .portal-search { width: 220px; }
 }
 
 @media (max-width: 650px) {
-    .portal-shell, .portal-columns.services-columns, .form-split, .portal-info, .portal-kpis { grid-template-columns: minmax(0, 1fr); }
+    .rz-dialog:not(.rz-dialog-confirm):not(.rz-dialog-alert) {
+        width: calc(100% - 33px) !important;
+        inset-block-start: auto !important;
+        border-radius: 6px;
+    }
+    .portal-shell, .portal-columns.services-columns, .form-split, .portal-info, .portal-kpis,
+    .services-columns .portal-card > .portal-info { grid-template-columns: minmax(0, 1fr); }
+    .demo-mailbox { right: 10px; bottom: 10px; width: calc(100% - 20px); }
+    .auth-actions { flex-wrap: wrap; }
     .portal-sidebar { position: fixed; left: 0; top: 0; width: 240px; transform: translateX(-100%); visibility: hidden; transition: transform .15s; }
     .portal-shell.nav-open .portal-sidebar { transform: none; visibility: visible; }
     .portal-scrim { display: block; position: fixed; inset: 0; border: 0; background: rgba(29, 35, 44, .35); z-index: 5; }

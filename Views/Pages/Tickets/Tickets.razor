@@ -5,6 +5,7 @@
 <PageTitle>Yêu cầu hỗ trợ · FTS Care Portal</PageTitle>
 @if (View is { } view)
 {
+    var matches = Filtered(view).ToArray();
     <header class="portal-heading">
         <div>
             <h1>@Title(view.Me.Role)</h1>
@@ -46,7 +47,8 @@
                 <label class="inline-check"><input type="checkbox" @bind="unassigned" /> Chưa phân công</label>
             }
         </div>
-        <TicketGrid View="view" Items="Filtered(view)" Open="Detail" />
+        <TicketGrid View="view" Items="matches" Open="Detail" />
+        <div class="portal-table-foot">Hiển thị @matches.Length / @view.Tickets.Length yêu cầu</div>
     </section>
 }
 

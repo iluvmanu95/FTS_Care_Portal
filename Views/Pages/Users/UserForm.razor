@@ -1,13 +1,12 @@
 ﻿@inject UserService userActions
 @inherits PortalDialog
 
-@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
 @if (view is not null)
 {
     <form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
         @if (view.Me.Role == PortalRole.Admin && UserId is null)
         {
-            <label>Đơn vị
+            <label><span>Đơn vị</span>
                 <select class="form-select" @bind="company" required>
                     <option value="">Chọn khách hàng</option>
                     @foreach (var customer in view.Customers) { <option value="@customer.Code">@customer.Name</option> }
@@ -15,14 +14,14 @@
             </label>
         }
         <div class="form-split">
-            <label>Họ tên <input class="form-control" @bind="name" maxlength="80" required /></label>
-            <label>Email <input class="form-control" type="email" @bind="email" maxlength="120" readonly="@(UserId is not null)" required /></label>
+            <label><span>Họ tên</span> <input class="form-control" @bind="name" maxlength="80" required /></label>
+            <label><span>Email</span> <input class="form-control" type="email" @bind="email" maxlength="120" readonly="@(UserId is not null)" required /></label>
         </div>
         <div class="form-split">
-            <label>Chức danh <input class="form-control" @bind="title" maxlength="80" /></label>
+            <label><span>Chức danh</span> <input class="form-control" @bind="title" maxlength="80" /></label>
             @if (view.Me.Role == PortalRole.Admin && role != PortalRole.Admin)
             {
-                <label>Vai trò
+                <label><span>Vai trò</span>
                     <select class="form-select" @bind="role">
                         <option value="Member">Thành viên</option>
                         <option value="Leader">Leader</option>
@@ -33,11 +32,20 @@
         </div>
         @if (existing is not null)
         {
-            <p>Đăng nhập gần nhất: @(existing.LastLogin?.LocalDate() ?? "—")</p>
+            <dl class="portal-info">
+                <div><dt>Trạng thái</dt><dd><span class="status-chip @(existing.Locked ? "chip-bad" : existing.Activated ? "chip-ok" : "chip-warn")">@(existing.Locked ? "Đã khóa" : existing.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></dd></div>
+                <div><dt>Đăng nhập gần nhất</dt><dd>@(existing.LastLogin?.LocalDate() ?? "—")</dd></div>
+                <div><dt>Xác thực</dt><dd>Mật khẩu + OTP email</dd></div>
+            </dl>
         }
+        else
+        {
+            <small class="text-muted">Người dùng nhận email kích hoạt và đăng nhập bằng mật khẩu + mã OTP gửi qua email.</small>
+        }
+        @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
         <div class="portal-actions">
             <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
-            <RadzenButton Text="Lưu thông tin" ButtonType="ButtonType.Submit" Disabled="Busy" />
+            <RadzenButton Text="@(UserId is null ? "Tạo tài khoản" : "Lưu thay đổi")" ButtonType="ButtonType.Submit" Disabled="Busy" />
         </div>
     </form>
 }

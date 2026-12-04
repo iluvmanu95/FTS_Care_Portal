@@ -1,33 +1,40 @@
 ﻿@inject ReviewService reviewActions
 @inherits PortalDialog
 
-@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
 <form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
     @if (TicketId is null)
     {
-        <label>Dự án
+        <label><span>Dự án</span>
             <select class="form-select" @bind="project" required>
                 <option value="">Chọn dự án</option>
                 @foreach (var service in services) { <option value="@service.Code">@service.Project</option> }
             </select>
         </label>
     }
-    else { <p>Yêu cầu <strong>@TicketId</strong></p> }
+    else
+    {
+        <dl class="portal-info"><div><dt>Dự án</dt><dd>@services.FirstOrDefault(s => s.Code == project)?.Project</dd></div></dl>
+    }
+    @if (services.FirstOrDefault(s => s.Code == project) is { } selectedService)
+    {
+        <p class="alert alert-info">Nhân viên hỗ trợ: @(ticket?.Employee ?? selectedService.Contact) @if (TicketId is not null) { <text>· @TicketId</text> }</p>
+    }
     <div class="form-split">
-        <label>Điểm dịch vụ
+        <label><span>Chất lượng dịch vụ</span>
             <select class="form-select" @bind="serviceScore" required>
                 <option value="">Chọn điểm</option>
                 @for (var score = 1; score <= 5; score++) { <option value="@score">@score/5</option> }
             </select>
         </label>
-        <label>Điểm nhân viên hỗ trợ
+        <label><span>Nhân viên hỗ trợ</span>
             <select class="form-select" @bind="staffScore" required>
                 <option value="">Chọn điểm</option>
                 @for (var score = 1; score <= 5; score++) { <option value="@score">@score/5</option> }
             </select>
         </label>
     </div>
-    <label>Nhận xét <textarea class="form-control" @bind="note" maxlength="1300" rows="4"></textarea></label>
+    <label><span>Nhận xét</span> <textarea class="form-control" @bind="note" maxlength="1300" rows="4" placeholder="FTS có thể cải thiện điều gì?"></textarea></label>
+    @if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
     <div class="portal-actions">
         <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
         <RadzenButton Text="Gửi đánh giá" ButtonType="ButtonType.Submit" Disabled="Busy" />
@@ -38,13 +45,16 @@
     [Parameter] public string? TicketId { get; set; }
     [Parameter] public string ProjectCode { get; set; } = "";
     private FTS_Care_Portal.Models.ServiceCatalogItem[] services = [];
+    private Ticket? ticket;
     private int? serviceScore, staffScore;
     private string project = "", note = "";
 
     protected override async Task OnInitializedAsync()
     {
         project = ProjectCode;
-        services = (await Portal.View())?.Services ?? [];
+        var view = await Portal.View();
+        services = view?.Services ?? [];
+        ticket = TicketId is null ? null : view?.Tickets.FirstOrDefault(item => item.Id == TicketId);
     }
 
     private Task Save() => Submit(async () => "Đã ghi nhận đánh giá " +

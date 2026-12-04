@@ -8,13 +8,13 @@
     <PageTitle>@title · FTS Care Portal</PageTitle>
     <header class="portal-heading">
         <div><h1>@title</h1><p>@(admin ? "Quản lý tài khoản FTS và người dùng khách hàng." : $"Tài khoản truy cập cổng của {view.Customers.FirstOrDefault()?.Name}.")</p></div>
-        <RadzenButton Text="@(admin ? "Thêm người dùng" : "Thêm thành viên")" Click="@(() => Open<UserForm>("Thêm tài khoản"))" />
+        <RadzenButton Text="@(admin ? "Thêm người dùng" : "Thêm thành viên")" Click="@(() => Open<UserForm>(admin ? "Thêm người dùng" : "Thêm thành viên"))" />
     </header>
     <section class="portal-card">
-        <div class="portal-filters">
-            <input class="form-control" type="search" placeholder="Tìm theo tên hoặc email" aria-label="Tìm người dùng" @bind="search" @bind:event="oninput" />
-            @if (admin)
-            {
+        @if (admin)
+        {
+            <div class="portal-filters">
+                <input class="form-control" type="search" placeholder="Tìm theo tên hoặc email" aria-label="Tìm người dùng" @bind="search" @bind:event="oninput" />
                 <select class="form-select" aria-label="Đơn vị" @bind="company">
                     <option value="">Tất cả đơn vị</option>
                     <option value="FTS">FTS</option>
@@ -24,14 +24,18 @@
                     <option value="">Tất cả vai trò</option>
                     @foreach (var value in Enum.GetValues<PortalRole>()) { <option value="@value">@value.Label()</option> }
                 </select>
-            }
-            <select class="form-select" aria-label="Trạng thái" @bind="status">
-                <option value="">Tất cả trạng thái</option>
-                <option value="active">Hoạt động</option>
-                <option value="pending">Chờ kích hoạt</option>
-                <option value="locked">Đã khóa</option>
-            </select>
-        </div>
+                <select class="form-select" aria-label="Trạng thái" @bind="status">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="active">Hoạt động</option>
+                    <option value="pending">Chờ kích hoạt</option>
+                    <option value="locked">Đã khóa</option>
+                </select>
+            </div>
+        }
+        else
+        {
+            <header class="card-title"><div><h2>Danh sách thành viên</h2><p>@view.Users.Length tài khoản · @view.Users.Count(u => u.Activated && !u.Locked) đang hoạt động</p></div></header>
+        }
         <RadzenDataGrid Data="Filtered(view)" TItem="UserInfo" AllowPaging="true" PageSize="12" EmptyText="Không có tài khoản phù hợp.">
             <Columns>
                 <RadzenDataGridColumn TItem="UserInfo" Title="Họ tên">
@@ -52,7 +56,7 @@
                 <RadzenDataGridColumn TItem="UserInfo" Property="Title" Title="Chức danh" />
                 <RadzenDataGridColumn TItem="UserInfo" Title="Đăng nhập gần nhất"><Template Context="user">@(user.LastLogin?.LocalDate() ?? "—")</Template></RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="UserInfo" Title="Trạng thái">
-                    <Template Context="user"><span class="status-chip">@(user.Locked ? "Đã khóa" : user.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></Template>
+                    <Template Context="user"><span class="status-chip @(user.Locked ? "chip-bad" : user.Activated ? "chip-ok" : "chip-warn")">@(user.Locked ? "Đã khóa" : user.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></Template>
                 </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="UserInfo" Title="Thao tác">
                     <Template Context="user">
@@ -68,6 +72,10 @@
                 </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
+        @if (admin)
+        {
+            <div class="portal-table-foot">@Filtered(view).Count() / @view.Users.Length tài khoản</div>
+        }
     </section>
     @if (!admin) { <p class="text-muted mt-3">Leader quản lý tài khoản Thành viên. Quản trị FTS phụ trách tài khoản Leader.</p> }
 }
@@ -78,7 +86,7 @@
 
     protected override void OnParametersSet() => company = CompanyFilter ?? "";
 
-    private IEnumerable<UserInfo> Filtered(PortalView view) => view.Users.Where(u =>
+    private IEnumerable<UserInfo> Filtered(PortalView view) => view.Me.Role != PortalRole.Admin ? view.Users : view.Users.Where(u =>
         (company == "" || (u.Company ?? "FTS") == company) &&
         (role == "" || u.Role.ToString() == role) &&
         (status == "" || (u.Locked ? "locked" : u.Activated ? "active" : "pending") == status) &&

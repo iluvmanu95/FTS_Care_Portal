@@ -39,7 +39,7 @@
     <div class="portal-kpis">
         @if (admin)
         {
-            <div class="portal-card"><span>Khách hàng đang hoạt động</span><strong>@view.Customers.Length / @view.Customers.Length</strong><small>@view.Users.Count(u => u.Role != PortalRole.Admin && u.Activated && !u.Locked) người dùng đang hoạt động</small></div>
+            <div class="portal-card"><span>Khách hàng đang hoạt động</span><strong>@view.Customers.Count(c => !c.Suspended) / @view.Customers.Length</strong><small>@view.Users.Count(u => u.Role != PortalRole.Admin && u.Activated && !u.Locked) người dùng đang hoạt động</small></div>
         }
         <div class="portal-card"><span>Yêu cầu đang mở</span><strong>@open.Length</strong><small>@(admin ? $"{unassigned.Length} yêu cầu chưa phân công" : leader ? "Của toàn công ty" : "Do bạn gửi, chưa đóng")</small></div>
         @if (admin)
@@ -67,11 +67,11 @@
     }
     @if (leader && approve.Length > 0)
     {
-        <div class="alert alert-info">Có @approve.Length đề xuất đang chờ bạn duyệt. <a href="/tickets?state=AwaitingApproval">Xem và duyệt</a></div>
+        <div class="alert alert-info"><span>Có @approve.Length đề xuất nâng cấp đang chờ bạn duyệt: @string.Join(", ", approve.Select(t => t.Id)).</span> <a href="/tickets?state=AwaitingApproval">Xem và duyệt</a></div>
     }
     @if (!admin && !leader && confirm.Length > 0)
     {
-        <div class="alert alert-info">Có @confirm.Length yêu cầu đang chờ bạn xác nhận. <a href="/tickets?state=AwaitingConfirmation">Xem yêu cầu</a></div>
+        <div class="alert alert-info"><span>Có @confirm.Length yêu cầu đang chờ bạn xác nhận: @string.Join(", ", confirm.Select(t => t.Id)).</span> <a href="/tickets?state=AwaitingConfirmation">Xem yêu cầu</a></div>
     }
     <div class="portal-columns">
         @if (admin)
@@ -124,11 +124,11 @@
             <section class="portal-card">
                 <div class="card-title"><div><h2>Cập nhật dịch vụ</h2><p>Phiên bản mới và lịch bảo trì</p></div><a href="/updates">Xem tất cả</a></div>
                 @if (view.Notices.Length == 0) { <p class="portal-empty">Chưa có cập nhật.</p> }
-                @foreach (var notice in view.Notices.Take(5))
+                @foreach (var notice in view.Notices)
                 {
                     <article class="portal-list-item">
                         <div><button class="portal-link" @onclick="() => Notice(notice)">@notice.Title</button>
-                             <small class="cell-note">@notice.Date.LocalDate("dd/MM/yyyy") · @notice.Kind</small></div>
+                             <small class="cell-note">@notice.Date.LocalDate("dd/MM/yyyy") · @view.Services.FirstOrDefault(s => s.Code == notice.Project)?.Name · @notice.Kind</small></div>
                         @if (!view.Reads.Contains(notice.Id)) { <span class="status-chip">Mới</span> }
                     </article>
                 }

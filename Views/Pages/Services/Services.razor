@@ -18,14 +18,14 @@
                     <span class="status-chip chip-ok">Đang sử dụng</span>
                 </div>
                 <dl class="portal-info">
-                    <div><dt>Mô tả</dt><dd>@service.Description</dd></div>
-                    <div><dt>Phiên bản</dt><dd>@service.Version</dd></div>
-                    <div><dt>Đầu mối FTS</dt><dd>@service.Contact</dd></div>
-                    <div><dt>Yêu cầu đang mở</dt><dd>@view.Tickets.Count(t => t.Project == service.Code && t.State != TicketState.Closed)</dd></div>
+                    <dt>Mô tả</dt><dd>@service.Description</dd>
+                    <dt>Phiên bản</dt><dd>@service.Version</dd>
+                    <dt>Đầu mối FTS</dt><dd>@service.Contact</dd>
+                    <dt>Yêu cầu đang mở</dt><dd>@view.Tickets.Count(t => t.Project == service.Code && t.State != TicketState.Closed)</dd>
                 </dl>
                 <div class="portal-actions">
-                    <RadzenButton Text="Báo sự cố" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Issue))" />
-                    <RadzenButton Text="Đề xuất nâng cấp" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Upgrade))" />
+                    <RadzenButton Text="Báo sự cố" Size="ButtonSize.Small" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Issue))" />
+                    <RadzenButton Text="Đề xuất nâng cấp" Size="ButtonSize.Small" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Upgrade))" />
                 </div>
             </section>
         }

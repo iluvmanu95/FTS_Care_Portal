@@ -13,7 +13,12 @@
         }
     </header>
     <section class="portal-card">
-        <h2>@(view.Me.Role == PortalRole.Admin ? "Tất cả đánh giá" : "Đánh giá đã gửi")</h2>
+        <header class="card-title">
+            <div>
+                <h2>@(view.Me.Role == PortalRole.Admin ? "Tất cả đánh giá" : "Đánh giá đã gửi")</h2>
+                <p>@view.Reviews.Length đánh giá · điểm TB dịch vụ @Average(view.Reviews, r => r.ServiceScore) · nhân viên @Average(view.Reviews, r => r.StaffScore)</p>
+            </div>
+        </header>
         <p>@view.Reviews.Length đánh giá · Dịch vụ @Average(view.Reviews, r => r.ServiceScore) · Nhân viên @Average(view.Reviews, r => r.StaffScore)</p>
         <RadzenDataGrid Data="view.Reviews" TItem="Review" AllowPaging="true" PageSize="12" EmptyText="Chưa có đánh giá nào.">
             <Columns>
@@ -24,8 +29,8 @@
                 }
                 <RadzenDataGridColumn TItem="Review" Title="Dự án"><Template Context="row">@Project(row.Project)</Template></RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="Review" Property="TicketId" Title="Yêu cầu" />
-                <RadzenDataGridColumn TItem="Review" Title="Người gửi"><Template Context="row">@Person(row.AuthorId)</Template></RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="Review" Property="Employee" Title="Đầu mối" />
+                <RadzenDataGridColumn TItem="Review" Title="Người đánh giá"><Template Context="row">@Person(row.AuthorId)</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Review" Property="Employee" Title="Nhân viên hỗ trợ" />
                 <RadzenDataGridColumn TItem="Review" Title="Dịch vụ"><Template Context="row">@row.ServiceScore/5</Template></RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="Review" Title="Nhân viên"><Template Context="row">@row.StaffScore/5</Template></RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="Review" Property="Note" Title="Nhận xét" />

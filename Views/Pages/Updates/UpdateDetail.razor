@@ -4,22 +4,30 @@
 @if (notice is not null)
 {
     <h3>@notice.Title</h3>
-    <p>@notice.Date.LocalDate() · @project</p>
+    <dl class="portal-info">
+        <div><dt>Ngày</dt><dd>@notice.Date.LocalDate("dd/MM/yyyy")</dd></div>
+        <div><dt>Dịch vụ</dt><dd>@service?.Name</dd></div>
+        <div><dt>Dự án</dt><dd>@service?.Project</dd></div>
+    </dl>
     <p class="preserve-lines">@notice.Text</p>
 }
 @if (error is not null) { <p class="text-danger" role="alert">@error</p> }
+<div class="portal-actions">
+    <RadzenButton Text="Đóng" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" />
+</div>
 
 @code {
     [Parameter, EditorRequired] public string Id { get; set; } = "";
     private ServiceNotice? notice;
-    private string? project, error;
+    private ServiceCatalogItem? service;
+    private string? error;
 
     protected override async Task OnInitializedAsync()
     {
         try
         {
             notice = await noticeActions.ReadNotice(Id);
-            project = (await Portal.View())?.Services.FirstOrDefault(s => s.Code == notice.Project)?.Project;
+            service = (await Portal.View())?.Services.FirstOrDefault(s => s.Code == notice.Project);
         }
         catch (PortalException failure)
         {
