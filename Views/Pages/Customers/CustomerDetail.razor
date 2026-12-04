@@ -1,5 +1,6 @@
 ﻿@inject CustomerService customerActions
 @inherits PortalDialog
+@using FTS_Care_Portal.Views.Pages.Users
 
 @if (view is { } current && current.Customers.SingleOrDefault(c => c.Code == Code) is { } customer)
 {
