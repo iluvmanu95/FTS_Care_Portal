@@ -43,6 +43,11 @@
                 <RadzenDataGridColumn TItem="Customer" Title="Đăng nhập gần nhất">
                     <Template Context="customer">@(view.Users.Where(u => u.Company == customer.Code).Max(u => u.LastLogin)?.LocalDate() ?? "—")</Template>
                 </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Trạng thái">
+                    <Template Context="customer">
+                        <span class="status-chip @(customer.Suspended ? "chip-warn" : "chip-ok")">@(customer.Suspended ? "Tạm ngưng" : "Hoạt động")</span>
+                    </Template>
+                </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
     </section>

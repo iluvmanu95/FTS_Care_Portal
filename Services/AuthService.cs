@@ -43,6 +43,9 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
                 throw new PortalException("Thông tin đăng nhập không hợp lệ hoặc tài khoản đang bị khóa.");
             }
 
+            if (user.Company is { } company && store.Customers.GetValueOrDefault(company) is { Suspended: true })
+                throw new PortalException("Công ty của bạn đang bị tạm ngưng.");
+
             if (challenges.Values.Any(o => o.UserId == user.Id && o.SentAt.AddMinutes(1) > now))
                 throw new PortalException("Vui lòng chờ 60 giây trước khi gửi mã mới.");
 

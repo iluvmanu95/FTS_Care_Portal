@@ -3,6 +3,11 @@
 @if (view is { } current && current.Customers.SingleOrDefault(c => c.Code == Code) is { } customer)
 {
     <p><strong>@customer.Code</strong> · @string.Join(", ", current.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</p>
+    <p>Trạng thái <span class="status-chip @(customer.Suspended ? "chip-warn" : "chip-ok")">@(customer.Suspended ? "Tạm ngưng" : "Hoạt động")</span></p>
+    @if (Error is not null)
+    {
+        <div class="alert alert-danger" role="alert">@Error</div>
+    }
     <RadzenDataGrid Data="current.Users.Where(u => u.Company == Code)" TItem="UserInfo" EmptyText="Chưa có tài khoản.">
         <Columns>
             <RadzenDataGridColumn TItem="UserInfo" Property="Name" Title="Họ tên" />
@@ -14,16 +19,49 @@
         <a class="btn btn-outline-secondary" href="@("/users?company=" + Code)" @onclick="() => Dialog.Close()">Quản lý người dùng</a>
         <RadzenButton Text="Thêm tài khoản" Click="AddUser" />
     </div>
+    <div class="portal-actions mt-3">
+        <RadzenButton Text="@(customer.Suspended ? "Kích hoạt lại" : "Tạm ngưng khách hàng")"
+                      ButtonStyle="@(customer.Suspended ? ButtonStyle.Secondary : ButtonStyle.Danger)"
+                      Disabled="@(Busy || confirming)" Click="@(() => ChangeStatus(customer))" />
+        <RadzenButton Text="Đóng" ButtonStyle="ButtonStyle.Secondary" Click="@(() => Dialog.Close())" />
+    </div>
 }
 
 @code {
     [Parameter, EditorRequired] public string Code { get; set; } = "";
     private PortalView? view;
+    private bool confirming;
     protected override async Task OnInitializedAsync() => view = await Portal.View();
 
     private async Task AddUser()
     {
         await Dialog.OpenAsync<UserForm>("Thêm tài khoản", new() { [nameof(UserForm.CompanyCode)] = Code });
         view = await Portal.View();
+    }
+
+    private async Task ChangeStatus(Customer customer)
+    {
+        var suspended = !customer.Suspended;
+        if (suspended)
+        {
+            confirming = true;
+            try
+            {
+                if (await Dialog.Confirm($"Tạm ngưng {customer.Name}? Người dùng của khách hàng sẽ không đăng nhập được.",
+                    "Tạm ngưng khách hàng", new ConfirmOptions { OkButtonText = "Tạm ngưng", CancelButtonText = "Hủy" }) != true)
+                    return;
+            }
+            finally
+            {
+                confirming = false;
+            }
+        }
+
+        await Submit(async () =>
+        {
+            await Portal.SetCustomerSuspended(Code, suspended);
+            view = await Portal.View();
+            return suspended ? "Đã tạm ngưng khách hàng." : "Đã kích hoạt lại khách hàng.";
+        }, close: false);
     }
 }

@@ -20,7 +20,8 @@ internal static class DemoSeed
         {
             var code = Text(row, "id");
             customers.Add(code, new(code, Text(row, "name"),
-                row.GetProperty("services").EnumerateArray().Select(s => s.GetString()!).ToArray(), Date(row, "since")));
+                row.GetProperty("services").EnumerateArray().Select(s => s.GetString()!).ToArray(), Date(row, "since"),
+                Optional(row, "status") == "suspended"));
         }
 
         foreach (var row in Rows("users"))

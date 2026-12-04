@@ -5,7 +5,7 @@ public enum TicketKind { Issue, Upgrade }
 public enum TicketDecision { Close, Reopen, Approve, Revise }
 public enum TicketState { Received, InProgress, AwaitingConfirmation, AwaitingApproval, Evaluating, Planned, Approved, Closed }
 
-public record Customer(string Code, string Name, string[] Services, DateTimeOffset Since);
+public record Customer(string Code, string Name, string[] Services, DateTimeOffset Since, bool Suspended = false);
 public record PortalUser(Guid Id, string Email, string Name, string Title, PortalRole Role, string? Company,
     string? PasswordHash = null, bool Locked = false, DateTimeOffset? LastLogin = null,
     int Failures = 0, DateTimeOffset? LockUntil = null, bool IsDemo = false);

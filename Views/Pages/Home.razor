@@ -87,7 +87,7 @@
                                 <small class="cell-note">@string.Join(", ", view.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</small></td>
                                 <td>@open.Count(t => t.Company == customer.Code)</td><td>@unassigned.Count(t => t.Company == customer.Code)</td>
                                 <td class="nowrap">@(view.Users.Where(u => u.Company == customer.Code).Max(u => u.LastLogin)?.LocalDate("HH:mm d/M/yy") ?? "—")</td>
-                                <td><span class="status-chip chip-ok">Hoạt động</span></td></tr>
+                                <td><span class="status-chip @(customer.Suspended ? "chip-warn" : "chip-ok")">@(customer.Suspended ? "Tạm ngưng" : "Hoạt động")</span></td></tr>
                         }
                     </tbody>
                 </table></div>

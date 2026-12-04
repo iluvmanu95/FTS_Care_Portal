@@ -189,6 +189,19 @@ public sealed class PortalService(PortalStore store, AuthService auth, Authentic
         return await TryInvite(user, origin);
     }
 
+    public Task SetCustomerSuspended(string code, bool suspended) => Change(actor =>
+    {
+        Require(actor.Role == PortalRole.Admin, "Bạn không có quyền đổi trạng thái khách hàng.");
+        if (!store.Customers.TryGetValue(code, out var customer))
+            throw new PortalException("Khách hàng không tồn tại.");
+
+        store.Customers[code] = customer with { Suspended = suspended };
+        if (suspended)
+            foreach (var user in store.Users.Values.Where(user => user.Company == code))
+                auth.Revoke(user.Id);
+        return true;
+    });
+
     public async Task<bool> CreateUser(string address, string name, string title, PortalRole role, string? company, string origin)
     {
         var user = await Change(actor =>
