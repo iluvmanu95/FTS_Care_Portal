@@ -35,6 +35,21 @@ if (otpCountdown) {
     }, 1000);
 }
 
+const resendCountdown = document.querySelector('[data-resend-seconds]');
+if (resendCountdown) {
+    const availableAt = Date.now() + Number(resendCountdown.dataset.resendSeconds) * 1000;
+    const timer = setInterval(() => {
+        const left = Math.ceil((availableAt - Date.now()) / 1000);
+        if (left > 0) {
+            resendCountdown.textContent = ` (${left}s)`;
+        } else {
+            resendCountdown.closest('button').disabled = false;
+            resendCountdown.remove();
+            clearInterval(timer);
+        }
+    }, 1000);
+}
+
 customElements.define('portal-otp', class extends HTMLElement {
     connectedCallback() {
         this.addEventListener('input', this.onInput);
@@ -81,6 +96,11 @@ customElements.define('portal-otp', class extends HTMLElement {
         const count = Math.min(digits.length, boxes.length - start);
         for (let index = 0; index < count; index++)
             boxes[start + index].value = digits[index];
+
+        if (boxes.every(box => /^[0-9]$/.test(box.value))) {
+            target.form.requestSubmit();
+            return;
+        }
 
         const next = boxes[Math.min(start + count, boxes.length - 1)];
         next.focus();

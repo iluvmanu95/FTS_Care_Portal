@@ -12,6 +12,7 @@ public sealed class PortalException(string message) : Exception(message);
 public sealed class AuthService(PortalStore store, EmailService email, TimeProvider clock, IHostEnvironment environment)
 {
     internal const string OtpCookie = "FTS.Otp";
+    private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
     private record Otp(Guid UserId, string Code, DateTimeOffset SentAt, int Attempts);
     private record Session(Guid UserId, DateTimeOffset Last);
     private record Invitation(Guid UserId, DateTimeOffset Until);
@@ -74,7 +75,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
         {
             (old, var user) = Challenge(key);
             var now = Now;
-            if (now < old.SentAt.AddMinutes(1))
+            if (now < old.SentAt + ResendCooldown)
                 throw new PortalException("Vui lòng chờ 60 giây trước khi gửi lại.");
             next = NewOtp(user.Id, now, old.Attempts);
             challenges[key] = next;
@@ -93,7 +94,7 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
         }
     }
 
-    internal sealed record OtpPage(string MaskedEmail, int SecondsLeft, int AttemptsLeft,
+    internal sealed record OtpPage(string MaskedEmail, int SecondsLeft, int ResendSecondsLeft, int AttemptsLeft,
         string? DemoCode, string? DemoEmail, string? DemoName);
 
     internal OtpPage? GetOtpPage(HttpContext context)
@@ -103,14 +104,16 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
 
         lock (store.Gate)
         {
-            if (!challenges.TryGetValue(key, out var otp) || otp.SentAt.AddMinutes(10) <= Now ||
+            var now = Now;
+            if (!challenges.TryGetValue(key, out var otp) || otp.SentAt.AddMinutes(10) <= now ||
                 store.Users.GetValueOrDefault(otp.UserId) is not { Locked: false } user)
                 return null;
-            var secondsLeft = Math.Max(0, (int)Math.Ceiling((otp.SentAt.AddMinutes(5) - Now).TotalSeconds));
+            var secondsLeft = Math.Max(0, (int)Math.Ceiling((otp.SentAt.AddMinutes(5) - now).TotalSeconds));
+            var resendSecondsLeft = Math.Max(0, (int)Math.Ceiling((otp.SentAt + ResendCooldown - now).TotalSeconds));
             var attemptsLeft = Math.Max(0, 5 - otp.Attempts);
             var showDemo = IsLocalDevelopment(context) && user.IsDemo && secondsLeft > 0 && attemptsLeft > 0;
             var masked = user.Email[0] + "***" + user.Email[user.Email.LastIndexOf('@')..];
-            return new(masked, secondsLeft, attemptsLeft, showDemo ? otp.Code : null,
+            return new(masked, secondsLeft, resendSecondsLeft, attemptsLeft, showDemo ? otp.Code : null,
                 showDemo ? user.Email : null, showDemo ? user.Name : null);
         }
     }

@@ -51,7 +51,14 @@
             }
             <form method="post" action="/auth/resend">
                 <AntiforgeryToken />
-                <button type="submit" class="portal-link">Gửi lại mã</button>
+                @{ var resendSeconds = otp?.ResendSecondsLeft ?? 0; }
+                <button type="submit" class="portal-link" disabled="@(resendSeconds > 0)">
+                    Gửi lại mã
+                    @if (resendSeconds > 0)
+                    {
+                        <span data-resend-seconds="@resendSeconds"> (@(resendSeconds)s)</span>
+                    }
+                </button>
             </form>
         </div>
     }
