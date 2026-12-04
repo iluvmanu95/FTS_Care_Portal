@@ -1,0 +1,28 @@
+@page "/activate"
+@layout AuthLayout
+
+<PageTitle>Kích hoạt · FTS Care Portal</PageTitle>
+<section class="portal-card auth-card">
+    <header class="card-title"><h2>Kích hoạt tài khoản</h2></header>
+    @if (Guid.TryParse(Token, out _))
+    {
+        <form method="post" action="/auth/activate" class="auth-card-body">
+            <AntiforgeryToken />
+            <input type="hidden" name="token" value="@Token" />
+            @if (!string.IsNullOrWhiteSpace(Error)) { <div class="alert alert-danger" role="alert">@Error</div> }
+            <label class="auth-field">Mật khẩu mới <input class="form-control" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
+            <label class="auth-field">Nhập lại mật khẩu <input class="form-control" name="confirmation" type="password" autocomplete="new-password" minlength="8" maxlength="128" required /></label>
+            <button type="submit" class="btn btn-primary">Kích hoạt</button>
+        </form>
+    }
+    else
+    {
+        <p>Link kích hoạt không hợp lệ.</p>
+    }
+    <div class="auth-actions"><a href="/login">Quay lại đăng nhập</a></div>
+</section>
+
+@code {
+    [SupplyParameterFromQuery] public string? Token { get; set; }
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+}

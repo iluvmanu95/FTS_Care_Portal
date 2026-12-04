@@ -1,0 +1,180 @@
+@inherits LayoutComponentBase
+@implements IAsyncDisposable
+@inject PortalService Portal
+@inject NavigationManager Navigation
+@inject IHostEnvironment Environment
+
+<RadzenDialog />
+<RadzenNotification />
+
+@if (view is not null)
+{
+    var unread = view.Me.Role == PortalRole.Admin ? 0 : view.Notices.Count(notice => !view.Reads.Contains(notice.Id));
+    <div class="portal-shell @(navigationOpen ? "nav-open" : "")">
+        <aside id="portal-menu" class="portal-sidebar" aria-label="Menu chính" @onkeydown="CloseOnEscape">
+            <a href="/" class="portal-brand" @ref="navigationStart"><span class="brand-mark">FTS</span><span>FTS Care<small>@(view.Me.Role == PortalRole.Admin ? "Quản trị khách hàng" : "Cổng khách hàng")</small></span></a>
+            <NavMenu Role="view.Me.Role" OpenTickets="view.Tickets.Count(ticket => ticket.State != TicketState.Closed)" Unread="unread" />
+            <button class="portal-icon drawer-close" type="button" aria-label="Đóng menu" @onclick="CloseNavigation">×</button>
+            @if (Environment.IsDevelopment()) { <div class="portal-side-footer">Phiên bản demo · dữ liệu giả lập</div> }
+        </aside>
+        @if (navigationOpen)
+        {
+            <button class="portal-scrim" type="button" aria-label="Đóng menu" @onclick="CloseNavigation"></button>
+        }
+        <div class="portal-main">
+            <header class="portal-top">
+                <button class="portal-icon menu-toggle" type="button" @ref="menuToggle" aria-label="Mở menu"
+                        aria-controls="portal-menu" aria-expanded="@(navigationOpen ? "true" : "false")" @onclick="OpenNavigation">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+                </button>
+                <div class="portal-crumb">FTS Care / <strong>@PageName(view.Me.Role)</strong></div>
+                <form class="portal-search" action="/tickets" method="get">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
+                    <input class="form-control" type="search" name="q" placeholder="Tìm yêu cầu theo mã, tiêu đề" aria-label="Tìm yêu cầu" />
+                </form>
+                @if (view.Me.Role != PortalRole.Admin)
+                {
+                    <a class="portal-icon portal-updates" href="/updates" aria-label="Xem cập nhật dịch vụ">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+                        @if (unread > 0) { <span class="portal-count" aria-label="@($"{unread} chưa đọc")">@unread</span> }
+                    </a>
+                }
+                <details @key="Navigation.Uri" class="portal-user">
+                    <summary class="portal-account" aria-label="Tài khoản @view.Me.Name">
+                        <span class="portal-avatar">@Initials(view.Me)</span>
+                        <span class="portal-user-text"><strong>@view.Me.Name</strong><small>@AccountRole(view)</small></span>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </summary>
+                    <div class="portal-user-menu">
+                        <div class="portal-user-info">
+                            <strong>@view.Me.Name</strong>
+                            <small>@view.Me.Email</small>
+                            <small>@AccountRole(view)</small>
+                            @if (view.Me.LastLogin is { } lastLogin) { <small>Đăng nhập lúc @lastLogin.LocalDate()</small> }
+                        </div>
+                        <form action="/auth/logout" method="post">
+                            <AntiforgeryToken />
+                            <button type="submit">Đăng xuất</button>
+                        </form>
+                    </div>
+                </details>
+            </header>
+            <CascadingValue Value="@((Action<PortalView>)UpdateView)" IsFixed="true">
+                <main class="portal-content">@Body</main>
+            </CascadingValue>
+            <footer class="portal-footer">
+                <span>FTS Care · @(view.Me.Role == PortalRole.Admin ? "Quản trị khách hàng FTS" : "Cổng dịch vụ dành cho khách hàng FTS")</span>
+                <span>Phiên tự hết hạn sau 30 phút không thao tác</span>
+            </footer>
+        </div>
+    </div>
+}
+else
+{
+    <main class="p-4">@Body</main>
+}
+
+@code {
+    private PortalView? view;
+    private PeriodicTimer? timer;
+    private Task? monitor;
+    private bool navigationOpen;
+    private bool focusNavigation;
+    private ElementReference menuToggle;
+    private ElementReference navigationStart;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+        view = await Portal.View(false);
+    }
+
+    private void OpenNavigation()
+    {
+        navigationOpen = true;
+        focusNavigation = true;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs args) =>
+        _ = InvokeAsync(() =>
+        {
+            navigationOpen = false;
+            StateHasChanged();
+        });
+
+    private async Task CloseNavigation()
+    {
+        navigationOpen = false;
+        await menuToggle.FocusAsync();
+    }
+
+    private void UpdateView(PortalView current)
+    {
+        view = current;
+        StateHasChanged();
+    }
+
+    private Task CloseOnEscape(KeyboardEventArgs args) =>
+        navigationOpen && args.Key == "Escape" ? CloseNavigation() : Task.CompletedTask;
+
+    private string PageName(PortalRole role) => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] switch
+    {
+        "tickets" when role == PortalRole.Leader => "Yêu cầu của công ty",
+        "tickets" when role == PortalRole.Member => "Yêu cầu của tôi",
+        "tickets" => "Yêu cầu hỗ trợ",
+        "customers" => "Khách hàng",
+        "users" => "Người dùng",
+        "reviews" => "Đánh giá",
+        "services" => role == PortalRole.Leader ? "Dịch vụ của công ty" : "Dịch vụ của tôi",
+        "updates" => "Cập nhật dịch vụ",
+        "members" => "Thành viên",
+        "logs" => role == PortalRole.Admin ? "Nhật ký đăng nhập" : "Nhật ký truy cập",
+        _ => "Tổng quan"
+    };
+
+    private static string AccountRole(PortalView view) => view.Me.Company is null
+        ? view.Me.Role.Label()
+        : $"{view.Me.Role.Label()} · {view.Customers.FirstOrDefault()?.Name}";
+
+    private static string Initials(UserInfo user) => user.Role == PortalRole.Admin ? "AD" :
+        string.Concat(user.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).TakeLast(2).Select(word => word[0])).ToUpperInvariant();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && view is not null)
+        {
+            timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+            monitor = MonitorSession(timer);
+        }
+        if (focusNavigation)
+        {
+            focusNavigation = false;
+            if (navigationOpen)
+                await navigationStart.FocusAsync();
+        }
+    }
+
+    private async Task MonitorSession(PeriodicTimer currentTimer)
+    {
+        while (await currentTimer.WaitForNextTickAsync())
+        {
+            var valid = true;
+            await InvokeAsync(async () =>
+            {
+                valid = await Portal.HasSession();
+                if (!valid)
+                    Navigation.NavigateTo("/login", forceLoad: true);
+            });
+            if (!valid)
+                return;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Navigation.LocationChanged -= OnLocationChanged;
+        timer?.Dispose();
+        if (monitor is not null)
+            await monitor;
+    }
+}

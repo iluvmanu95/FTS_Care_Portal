@@ -1,0 +1,71 @@
+document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-demo-email], button[data-toggle-password]');
+    if (!button)
+        return;
+
+    const form = document.getElementById('portal-login-form');
+    const password = form.elements.namedItem('password');
+    if (button.hasAttribute('data-demo-email')) {
+        form.elements.namedItem('email').value = button.dataset.demoEmail;
+        password.value = 'Demo@123';
+        form.querySelector('button[type=submit]').focus();
+    } else {
+        const visible = password.type === 'password';
+        password.type = visible ? 'text' : 'password';
+        button.textContent = visible ? 'Ẩn' : 'Hiện';
+        button.setAttribute('aria-label', visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+    }
+});
+
+customElements.define('portal-otp', class extends HTMLElement {
+    connectedCallback() {
+        this.addEventListener('input', this.onInput);
+        this.addEventListener('paste', this.onPaste);
+        this.addEventListener('keydown', this.onKeyDown);
+    }
+
+    disconnectedCallback() {
+        this.removeEventListener('input', this.onInput);
+        this.removeEventListener('paste', this.onPaste);
+        this.removeEventListener('keydown', this.onKeyDown);
+    }
+
+    onInput(event) {
+        const digits = event.target.value.replace(/[^0-9]/g, '');
+        event.target.value = '';
+        if (digits)
+            this.fill(event.target, digits);
+    }
+
+    onPaste(event) {
+        const digits = event.clipboardData?.getData('text').replace(/[^0-9]/g, '');
+        if (!digits)
+            return;
+
+        event.preventDefault();
+        this.fill(event.target, digits);
+    }
+
+    onKeyDown(event) {
+        const neighbor = event.key === 'ArrowLeft' || (event.key === 'Backspace' && !event.target.value)
+            ? event.target.previousElementSibling
+            : event.key === 'ArrowRight' ? event.target.nextElementSibling : null;
+        if (neighbor) {
+            event.preventDefault();
+            neighbor.focus();
+            neighbor.select();
+        }
+    }
+
+    fill(target, digits) {
+        const boxes = [...this.querySelectorAll('input')];
+        const start = digits.length >= boxes.length ? 0 : boxes.indexOf(target);
+        const count = Math.min(digits.length, boxes.length - start);
+        for (let index = 0; index < count; index++)
+            boxes[start + index].value = digits[index];
+
+        const next = boxes[Math.min(start + count, boxes.length - 1)];
+        next.focus();
+        next.select();
+    }
+});

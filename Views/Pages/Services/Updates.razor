@@ -1,0 +1,40 @@
+@page "/updates"
+@attribute [Authorize]
+@inherits PortalPage
+
+<PageTitle>Cập nhật dịch vụ · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    var admin = view.Me.Role == PortalRole.Admin;
+    <header class="portal-heading">
+        <div><h1>Cập nhật dịch vụ</h1><p>Thông tin phiên bản mới và lịch bảo trì.</p></div>
+        @if (admin)
+        {
+            <RadzenButton Text="Đăng cập nhật" Click="@(() => Open<UpdateForm>("Đăng cập nhật"))" />
+        }
+    </header>
+    <section class="portal-card">
+        <h2>Danh sách cập nhật</h2>
+        <p>@view.Notices.Length thông báo @(!admin ? $"· {view.Notices.Count(n => !view.Reads.Contains(n.Id))} chưa đọc" : "")</p>
+        <RadzenDataGrid Data="view.Notices" TItem="ServiceNotice" AllowPaging="true" PageSize="12" EmptyText="Chưa có cập nhật.">
+            <Columns>
+                <RadzenDataGridColumn TItem="ServiceNotice" Title="Ngày"><Template Context="row">@row.Date.LocalDate()</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceNotice" Property="Kind" Title="Loại" />
+                <RadzenDataGridColumn TItem="ServiceNotice" Title="Tiêu đề">
+                    <Template Context="row"><button class="portal-link" @onclick="() => Detail(row)">@row.Title</button></Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceNotice" Title="Dịch vụ"><Template Context="row">@Project(row.Project)</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ServiceNotice" Title="@(admin ? "Gửi tới" : "Trạng thái")">
+                    <Template Context="row">
+                        @if (admin) { <span>@view.Customers.Count(c => c.Services.Contains(row.Project)) khách hàng</span> }
+                        else { <span class="status-chip @(view.Reads.Contains(row.Id) ? "chip-ok" : "")">@(view.Reads.Contains(row.Id) ? "Đã đọc" : "Chưa đọc")</span> }
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+}
+
+@code {
+    private Task Detail(ServiceNotice notice) => Open<UpdateDetail>(notice.Kind, new() { [nameof(UpdateDetail.Id)] = notice.Id });
+}

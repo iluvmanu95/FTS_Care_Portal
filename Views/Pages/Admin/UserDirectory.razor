@@ -1,0 +1,120 @@
+@inherits PortalPage
+
+@if (View is { } view)
+{
+    var admin = view.Me.Role == PortalRole.Admin;
+    var title = admin ? "Người dùng" : "Thành viên";
+    <PageTitle>@title · FTS Care Portal</PageTitle>
+    <header class="portal-heading">
+        <div><h1>@title</h1><p>@(admin ? "Quản lý tài khoản FTS và người dùng khách hàng." : $"Tài khoản truy cập cổng của {view.Customers.FirstOrDefault()?.Name}.")</p></div>
+        <RadzenButton Text="@(admin ? "Thêm người dùng" : "Thêm thành viên")" Click="@(() => Open<UserForm>("Thêm tài khoản"))" />
+    </header>
+    <section class="portal-card">
+        <div class="portal-filters">
+            <input class="form-control" type="search" placeholder="Tìm theo tên hoặc email" aria-label="Tìm người dùng" @bind="search" @bind:event="oninput" />
+            @if (admin)
+            {
+                <select class="form-select" aria-label="Đơn vị" @bind="company">
+                    <option value="">Tất cả đơn vị</option>
+                    <option value="FTS">FTS</option>
+                    @foreach (var customer in view.Customers) { <option value="@customer.Code">@customer.Name</option> }
+                </select>
+                <select class="form-select" aria-label="Vai trò" @bind="role">
+                    <option value="">Tất cả vai trò</option>
+                    @foreach (var value in Enum.GetValues<PortalRole>()) { <option value="@value">@value.Label()</option> }
+                </select>
+            }
+            <select class="form-select" aria-label="Trạng thái" @bind="status">
+                <option value="">Tất cả trạng thái</option>
+                <option value="active">Hoạt động</option>
+                <option value="pending">Chờ kích hoạt</option>
+                <option value="locked">Đã khóa</option>
+            </select>
+        </div>
+        <RadzenDataGrid Data="Filtered(view)" TItem="UserInfo" AllowPaging="true" PageSize="12" EmptyText="Không có tài khoản phù hợp.">
+            <Columns>
+                <RadzenDataGridColumn TItem="UserInfo" Title="Họ tên">
+                    <Template Context="user">
+                        @if (admin || user.Role == PortalRole.Member)
+                        {
+                            <button class="portal-link" @onclick="() => Edit(user.Id)">@user.Name</button>
+                        }
+                        else { <strong>@user.Name</strong> }
+                        <small class="cell-note">@user.Email</small>
+                    </Template>
+                </RadzenDataGridColumn>
+                @if (admin)
+                {
+                    <RadzenDataGridColumn TItem="UserInfo" Title="Đơn vị"><Template Context="user">@(user.Company is null ? "FTS" : Company(user.Company))</Template></RadzenDataGridColumn>
+                }
+                <RadzenDataGridColumn TItem="UserInfo" Title="Vai trò"><Template Context="user">@user.Role.Label()</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserInfo" Property="Title" Title="Chức danh" />
+                <RadzenDataGridColumn TItem="UserInfo" Title="Đăng nhập gần nhất"><Template Context="user">@(user.LastLogin?.LocalDate() ?? "—")</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserInfo" Title="Trạng thái">
+                    <Template Context="user"><span class="status-chip">@(user.Locked ? "Đã khóa" : user.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="UserInfo" Title="Thao tác">
+                    <Template Context="user">
+                        @if (user.Id != view.Me.Id && (admin || user.Role == PortalRole.Member))
+                        {
+                            <button class="portal-link" @onclick="() => Toggle(view, user)">@(user.Locked ? "Mở khóa" : "Khóa")</button>
+                            @if (!user.Locked && !user.Activated)
+                            {
+                                <button class="portal-link" @onclick="() => Invite(user.Id)">Gửi lại link</button>
+                            }
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+    @if (!admin) { <p class="text-muted mt-3">Leader quản lý tài khoản Thành viên. Quản trị FTS phụ trách tài khoản Leader.</p> }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "company")] public string? CompanyFilter { get; set; }
+    private string search = "", company = "", role = "", status = "";
+
+    protected override void OnParametersSet() => company = CompanyFilter ?? "";
+
+    private IEnumerable<UserInfo> Filtered(PortalView view) => view.Users.Where(u =>
+        (company == "" || (u.Company ?? "FTS") == company) &&
+        (role == "" || u.Role.ToString() == role) &&
+        (status == "" || (u.Locked ? "locked" : u.Activated ? "active" : "pending") == status) &&
+        (u.Name + " " + u.Email).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private Task Edit(Guid id) => Open<UserForm>("Thông tin người dùng", new() { [nameof(UserForm.UserId)] = id });
+
+    private async Task Toggle(PortalView view, UserInfo user)
+    {
+        var lastLeader = !user.Locked && user.Activated && user.Role == PortalRole.Leader &&
+            view.Users.Count(u => u.Company == user.Company && u.Role == PortalRole.Leader && u.Activated && !u.Locked) == 1;
+        if (lastLeader && await Dialog.Confirm("Đây là Leader hoạt động cuối cùng của công ty. Vẫn khóa tài khoản?",
+            "Xác nhận khóa", new() { OkButtonText = "Khóa", CancelButtonText = "Hủy" }) != true)
+            return;
+        try
+        {
+            await Portal.SetLocked(user.Id, !user.Locked, lastLeader);
+            await Refresh();
+            Report(user.Locked ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.");
+        }
+        catch (PortalException error)
+        {
+            await Refresh();
+            Report(error.Message, error: true);
+        }
+    }
+
+    private async Task Invite(Guid id)
+    {
+        try
+        {
+            await Portal.ResendInvitation(id, Navigation.BaseUri.TrimEnd('/'));
+            Report("Đã gửi lại link kích hoạt.");
+        }
+        catch (PortalException error)
+        {
+            Report(error.Message, error: true);
+        }
+    }
+}

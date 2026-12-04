@@ -1,0 +1,84 @@
+@page "/tickets"
+@attribute [Authorize]
+@inherits PortalPage
+
+<PageTitle>Yêu cầu hỗ trợ · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    <header class="portal-heading">
+        <div>
+            <h1>@Title(view.Me.Role)</h1>
+            <p>@(view.Me.Role switch
+                {
+                    PortalRole.Admin => "Toàn bộ yêu cầu của các khách hàng: phân công đầu mối, cập nhật trạng thái và phản hồi.",
+                    PortalRole.Leader => "Toàn bộ yêu cầu do thành viên công ty gửi. Leader duyệt các đề xuất nâng cấp.",
+                    _ => "Sự cố và đề xuất nâng cấp do bạn gửi."
+                })</p>
+        </div>
+        @if (view.Me.Role != PortalRole.Admin)
+        {
+            <div class="portal-actions">
+                <RadzenButton Text="Đề xuất nâng cấp" Variant="Variant.Outlined" Click="@(() => Create(TicketKind.Upgrade))" />
+                <RadzenButton Text="Báo sự cố" Click="@(() => Create(TicketKind.Issue))" />
+            </div>
+        }
+    </header>
+    <section class="portal-card">
+        <div class="portal-filters">
+            <input class="form-control" type="search" placeholder="Tìm theo mã hoặc tiêu đề" aria-label="Tìm yêu cầu" @bind="search" @bind:event="oninput" />
+            @if (view.Me.Role == PortalRole.Admin)
+            {
+                <select class="form-select" aria-label="Khách hàng" @bind="company">
+                    <option value="">Tất cả khách hàng</option>
+                    @foreach (var customer in view.Customers) { <option value="@customer.Code">@customer.Name</option> }
+                </select>
+            }
+            <select class="form-select" aria-label="Dự án" @bind="project">
+                <option value="">Tất cả dự án</option>
+                @foreach (var service in view.Services) { <option value="@service.Code">@service.Project</option> }
+            </select>
+            <select class="form-select" aria-label="Trạng thái" @bind="state">
+                <option value="">Tất cả trạng thái</option>
+                @foreach (var value in Enum.GetValues<TicketState>()) { <option value="@value">@value.Label()</option> }
+            </select>
+            @if (view.Me.Role == PortalRole.Admin)
+            {
+                <label class="inline-check"><input type="checkbox" @bind="unassigned" /> Chưa phân công</label>
+            }
+        </div>
+        <TicketGrid View="view" Items="Filtered(view)" Open="Detail" />
+    </section>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+    [SupplyParameterFromQuery(Name = "state")] public string? StateFilter { get; set; }
+    [SupplyParameterFromQuery(Name = "unassigned")] public bool UnassignedFilter { get; set; }
+    private string search = "";
+    private string company = "";
+    private string project = "";
+    private string state = "";
+    private bool unassigned;
+
+    protected override void OnParametersSet()
+    {
+        search = Query ?? "";
+        state = Enum.TryParse<TicketState>(StateFilter, out var value) && Enum.IsDefined(value) ? value.ToString() : "";
+        unassigned = UnassignedFilter;
+    }
+
+    private IEnumerable<Ticket> Filtered(PortalView view) => view.Tickets.Where(t =>
+        (company == "" || t.Company == company) && (project == "" || t.Project == project) &&
+        (state == "" || t.State.ToString() == state) && (!unassigned || t.Employee is null) &&
+        (t.Id.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) || t.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    private static string Title(PortalRole role) => role switch
+    {
+        PortalRole.Member => "Yêu cầu của tôi", PortalRole.Leader => "Yêu cầu của công ty", _ => "Yêu cầu hỗ trợ"
+    };
+
+    private Task Create(TicketKind kind) => Open<TicketForm>(kind == TicketKind.Issue ? "Báo sự cố" : "Đề xuất nâng cấp",
+        new() { [nameof(TicketForm.Kind)] = kind });
+
+    private Task Detail(string id) => Open<TicketDetail>(id, new() { [nameof(TicketDetail.Id)] = id });
+}

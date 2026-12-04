@@ -1,0 +1,77 @@
+@inherits PortalDialog
+
+@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
+@if (view is not null)
+{
+    <form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
+        @if (view.Me.Role == PortalRole.Admin && UserId is null)
+        {
+            <label>Đơn vị
+                <select class="form-select" @bind="company" required>
+                    <option value="">Chọn khách hàng</option>
+                    @foreach (var customer in view.Customers) { <option value="@customer.Code">@customer.Name</option> }
+                </select>
+            </label>
+        }
+        <div class="form-split">
+            <label>Họ tên <input class="form-control" @bind="name" maxlength="80" required /></label>
+            <label>Email <input class="form-control" type="email" @bind="email" maxlength="120" readonly="@(UserId is not null)" required /></label>
+        </div>
+        <div class="form-split">
+            <label>Chức danh <input class="form-control" @bind="title" maxlength="80" /></label>
+            @if (view.Me.Role == PortalRole.Admin && role != PortalRole.Admin)
+            {
+                <label>Vai trò
+                    <select class="form-select" @bind="role">
+                        <option value="Member">Thành viên</option>
+                        <option value="Leader">Leader</option>
+                    </select>
+                </label>
+            }
+            else { <span>Vai trò: @role.Label()</span> }
+        </div>
+        @if (existing is not null)
+        {
+            <p>Đăng nhập gần nhất: @(existing.LastLogin?.LocalDate() ?? "—")</p>
+        }
+        <div class="portal-actions">
+            <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
+            <RadzenButton Text="Lưu thông tin" ButtonType="ButtonType.Submit" Disabled="Busy" />
+        </div>
+    </form>
+}
+
+@code {
+    [Parameter] public Guid? UserId { get; set; }
+    [Parameter] public string? CompanyCode { get; set; }
+    private PortalView? view;
+    private UserInfo? existing;
+    private string name = "", email = "", title = "", company = "";
+    private PortalRole role = PortalRole.Member;
+
+    protected override async Task OnInitializedAsync()
+    {
+        view = await Portal.View();
+        company = CompanyCode ?? view?.Me.Company ?? "";
+        existing = view?.Users.FirstOrDefault(user => user.Id == UserId);
+        if (existing is not null)
+        {
+            name = existing.Name;
+            email = existing.Email;
+            title = existing.Title;
+            role = existing.Role;
+        }
+    }
+
+    private Task Save() => Submit(async () =>
+    {
+        if (UserId is Guid id)
+        {
+            await Portal.UpdateUser(id, name, title, role);
+            return "Đã cập nhật tài khoản.";
+        }
+        var sent = await Portal.CreateUser(email, name, title, role, company, Navigation.BaseUri.TrimEnd('/'));
+        return sent ? "Đã tạo tài khoản và gửi email kích hoạt." :
+            "Đã tạo tài khoản. Kiểm tra SMTP rồi chọn Gửi lại link.";
+    });
+}

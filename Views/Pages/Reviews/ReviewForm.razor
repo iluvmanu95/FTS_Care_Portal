@@ -1,0 +1,51 @@
+@inherits PortalDialog
+
+@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
+<form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
+    @if (TicketId is null)
+    {
+        <label>Dự án
+            <select class="form-select" @bind="project" required>
+                <option value="">Chọn dự án</option>
+                @foreach (var service in services) { <option value="@service.Code">@service.Project</option> }
+            </select>
+        </label>
+    }
+    else { <p>Yêu cầu <strong>@TicketId</strong></p> }
+    <div class="form-split">
+        <label>Điểm dịch vụ
+            <select class="form-select" @bind="serviceScore" required>
+                <option value="">Chọn điểm</option>
+                @for (var score = 1; score <= 5; score++) { <option value="@score">@score/5</option> }
+            </select>
+        </label>
+        <label>Điểm nhân viên hỗ trợ
+            <select class="form-select" @bind="staffScore" required>
+                <option value="">Chọn điểm</option>
+                @for (var score = 1; score <= 5; score++) { <option value="@score">@score/5</option> }
+            </select>
+        </label>
+    </div>
+    <label>Nhận xét <textarea class="form-control" @bind="note" maxlength="1300" rows="4"></textarea></label>
+    <div class="portal-actions">
+        <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
+        <RadzenButton Text="Gửi đánh giá" ButtonType="ButtonType.Submit" Disabled="Busy" />
+    </div>
+</form>
+
+@code {
+    [Parameter] public string? TicketId { get; set; }
+    [Parameter] public string ProjectCode { get; set; } = "";
+    private FTS_Care_Portal.Models.ServiceCatalogItem[] services = [];
+    private int? serviceScore, staffScore;
+    private string project = "", note = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        project = ProjectCode;
+        services = (await Portal.View())?.Services ?? [];
+    }
+
+    private Task Save() => Submit(async () => "Đã ghi nhận đánh giá " +
+        await Portal.CreateReview(project, TicketId, serviceScore ?? 0, staffScore ?? 0, note) + ".");
+}

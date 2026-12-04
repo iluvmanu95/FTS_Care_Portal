@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<!-- Thiết lập mã hóa ký tự, viewport responsive và mô tả trang -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="FTS Care – Cổng hỗ trợ và cập nhật dịch vụ dành cho khách hàng FTS.">
+<title>FTS Care | Cổng khách hàng</title>
+<!-- Tải trước và nhúng font chữ Be Vietnam Pro từ Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Biến màu dùng chung toàn hệ thống (nền, chữ, viền, màu nhấn và trạng thái) */
+:root{
+  --bg:#f4f5f7;--ink:#1d232c;--ink2:#465260;--muted:#6a7381;
+  --line:#dce0e6;--line2:#eceef2;
+  --accent:#1f4e8c;--accent-dk:#173c6c;--accent-soft:#eaf0f8;
+  --ok:#2f7d4f;--warn:#a86a12;--bad:#b3392f;--info:#2a66a8;
+}
+/* Reset cơ bản và thiết lập typography mặc định */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:'Be Vietnam Pro',system-ui,'Segoe UI',sans-serif;font-size:13.5px;line-height:1.5;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+svg{width:16px;height:16px;flex:none;display:block}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* Khung bố cục chính (Sidebar cố định bên trái + Vùng nội dung bên phải) */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100dvh}
+.sidebar{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100dvh;z-index:6}
+.brand{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line2);border-left:0;border-right:0;border-top:0;background:none;text-align:left;width:100%}
+.mark{width:32px;height:32px;border-radius:4px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.brand b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+.brand small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.menu{flex:1;overflow:auto;padding:8px 0}
+.menu-group{font-size:11px;font-weight:600;color:var(--muted);padding:12px 16px 4px}
+.menu button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;border-left:3px solid transparent;background:none;text-align:left;padding:7px 16px 7px 13px;font-size:13px;color:var(--ink2)}
+.menu button:hover{background:#fafbfc;color:var(--ink)}
+.menu button[aria-current=page]{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:500}
+.count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:500;line-height:1}
+.side-foot{padding:12px 16px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{height:56px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 24px;position:sticky;top:0;z-index:4}
+.crumb{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb b{color:var(--ink);font-weight:500}
+.top-search{margin-left:auto;position:relative;width:280px}
+.top-search svg{position:absolute;left:10px;top:9px;color:var(--muted)}
+.top-search input{padding-left:32px}
+.icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:4px;background:#fff;display:grid;place-items:center;color:var(--ink2);position:relative;flex:none}
+.icon-btn:hover{background:#fafbfc}
+.icon-btn b{position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:500;display:grid;place-items:center}
+.menu-toggle{display:none}
+.user{display:flex;align-items:center;gap:8px;flex:none}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:12px;font-weight:600}
+.user b{display:block;font-size:13px;font-weight:500;line-height:1.3}
+.user small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+
+.content{padding:20px 24px;flex:1}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:16px}
+h1{font-size:20px;font-weight:600;margin:0;line-height:1.35}
+.page-head p{margin:2px 0 0;color:var(--muted)}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.footer{padding:12px 24px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Nút */
+.btn{height:34px;padding:0 12px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:13px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--accent-dk);border-color:var(--accent-dk)}
+.btn.secondary{background:#fff;color:var(--ink);border-color:var(--line)}
+.btn.secondary:hover{background:#fafbfc}
+.btn.sm{height:28px;padding:0 10px;font-size:12.5px}
+.link{border:0;background:none;padding:0;color:var(--accent);font-weight:500;text-align:left}
+.link:hover{text-decoration:underline}
+
+/* Thẻ, KPI */
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px}
+.cols{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:#fff;border:1px solid var(--line);border-radius:6px;min-width:0}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:15px;font-weight:600;margin:0;line-height:1.35}
+.card-head p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.card-body{padding:12px 16px}
+.kpi{padding:14px 16px}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi strong{display:block;font-size:22px;font-weight:600;line-height:1.3;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.kpi small{font-size:12px;color:var(--muted)}
+.alert{border:1px solid #ecd9b0;background:#fdf7ea;border-radius:4px;padding:9px 12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.alert.info{border-color:var(--line);background:#f6f7f9}
+
+/* Bảng */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:12px;font-weight:500;color:var(--muted);background:#fafbfc;text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid var(--line2);vertical-align:top}
+tbody tr:hover{background:#fafbfc}
+tbody tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.nowrap{white-space:nowrap}
+.sub{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;background:#fafbfc;border-bottom:1px solid var(--line)}
+.filters input{width:240px}
+.filters select{width:190px}
+.table-foot{display:flex;justify-content:space-between;gap:10px;padding:9px 16px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+.empty{padding:18px 16px;color:var(--muted)}
+
+/* Danh sách */
+.list-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line2)}
+.list-item:last-child{border-bottom:0}
+.list-item .link{font-size:13px}
+
+/* Chip trạng thái */
+.chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 9px;border-radius:11px;font-size:12px;font-weight:500;white-space:nowrap;color:#4d5663;background:#eef0f3}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.ok{color:var(--ok);background:#e8f3ec}
+.chip.warn{color:var(--warn);background:#fbf1de}
+.chip.bad{color:var(--bad);background:#f8e7e5}
+.chip.info{color:var(--info);background:#e7eff8}
+
+/* Dịch vụ */
+.svc dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:0}
+.svc dt{font-size:12px;color:var(--muted)}
+.svc dd{margin:0}
+.card-foot{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line2)}
+
+/* Form */
+input,select,textarea{width:100%;height:34px;border:1px solid var(--line);border-radius:4px;background:#fff;padding:0 10px;font-size:13px}
+select{appearance:none;padding-right:28px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236a7381' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center}
+textarea{height:auto;min-height:92px;padding:8px 10px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fld{display:grid;gap:4px}
+.fld>span{font-size:12px;color:var(--muted)}
+.req{color:var(--bad)}
+
+/* Modal */
+dialog{width:min(720px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:6px;color:inherit;box-shadow:0 12px 40px rgba(29,35,44,.18)}
+dialog::backdrop{background:rgba(29,35,44,.45)}
+.modal-head{position:sticky;top:0;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);z-index:1}
+.modal-head h2{margin:0;font-size:15px;font-weight:600}
+.modal-body{display:grid;gap:12px;padding:16px}
+.modal-body h3{margin:0;font-size:14px;font-weight:600}
+.modal-body p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:1px solid var(--line2);border-radius:4px;padding:10px 12px;background:#fafbfc}
+.info-grid>div>span:first-child{display:block;font-size:12px;color:var(--muted)}
+.timeline{display:grid;border:1px solid var(--line2);border-radius:4px}
+.event{padding:9px 12px;border-bottom:1px solid var(--line2)}
+.event:last-child{border-bottom:0}
+.event-top{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.event-top b{color:var(--ink);font-weight:500;font-size:13px}
+.error{color:var(--bad);font-size:13px}
+.error:empty{display:none}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--ink);color:#fff;border-radius:4px;padding:9px 14px;font-size:13px;max-width:calc(100% - 40px);z-index:20;box-shadow:0 6px 20px rgba(29,35,44,.2)}
+.toast:empty{display:none}
+.scrim{display:none}
+
+/* Responsive cho màn hình vừa (tablet / laptop nhỏ) */
+@media (max-width:1100px){
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols{grid-template-columns:1fr}
+  .top-search{width:220px}
+}
+/* Responsive cho màn hình nhỏ (điện thoại): ẩn sidebar thành drawer trượt */
+@media (max-width:650px){
+  .app{grid-template-columns:1fr}
+  .sidebar{position:fixed;left:0;top:0;width:240px;transform:translateX(-100%);transition:transform .15s}
+  .app.nav-open .sidebar{transform:none}
+  .app.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(29,35,44,.35);z-index:5}
+  .menu-toggle{display:grid}
+  .topbar{padding:0 12px;gap:8px}
+  .top-search{display:none}
+  .user{margin-left:auto}
+  .user div{display:none}
+  .content{padding:14px 12px}
+  .page-head{flex-direction:column}
+  .head-actions{justify-content:flex-start}
+  .kpis,.two,.info-grid{grid-template-columns:1fr}
+  .filters input,.filters select{width:100%}
+  .svc dl{grid-template-columns:1fr}
+  .footer{padding:12px}
+}
+
+/* Giao diện đăng nhập, xác thực OTP 2 lớp và hộp thư mô phỏng */
+.auth{min-height:100dvh;display:grid;place-items:center;padding:32px 16px;background:var(--bg)}
+.auth-box{width:min(420px,100%);display:grid;gap:14px}
+.auth-brand{display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:4px}
+.auth-brand b{display:block;font-size:16px;font-weight:600;line-height:1.3}
+.auth-brand small{display:block;font-size:12px;color:var(--muted)}
+.auth .card-body{display:grid;gap:12px;padding:16px}
+.btn.block{width:100%}
+.steps{display:flex;gap:6px;font-size:12px;color:var(--muted)}
+.steps span{flex:1;border-top:3px solid var(--line2);padding-top:4px}
+.steps span.on{border-color:var(--accent);color:var(--accent);font-weight:500}
+.pw{position:relative}
+.pw input{padding-right:52px}
+.pw button{position:absolute;right:4px;top:4px;height:26px;border:0;background:none;color:var(--accent);font-size:12px;font-weight:500;padding:0 8px}
+.otp{display:flex;gap:8px;justify-content:center}
+.otp input{width:44px;height:46px;text-align:center;font-size:20px;font-weight:600;padding:0;font-variant-numeric:tabular-nums}
+.otp-meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.otp-meta b{color:var(--ink);font-weight:500;font-variant-numeric:tabular-nums}
+.auth-foot{text-align:center;font-size:12px;color:var(--muted);margin:0}
+.demo-acc table{font-size:12.5px}
+.demo-acc td{padding:7px 12px}
+.demo-acc tbody tr{cursor:pointer}
+.mailbox{position:fixed;right:20px;bottom:20px;width:min(340px,calc(100% - 40px));background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 28px rgba(29,35,44,.16);z-index:15;font-size:13px}
+.mailbox .card-head{padding:10px 14px}
+.mail-meta{padding:10px 14px;border-bottom:1px solid var(--line2);display:grid;gap:2px;font-size:12px;color:var(--muted)}
+.mail-meta b{color:var(--ink);font-weight:500}
+.mail-body{padding:12px 14px;display:grid;gap:8px}
+.mail-code{font-size:22px;font-weight:600;letter-spacing:6px;color:var(--accent);font-variant-numeric:tabular-nums}
+
+/* Menu tài khoản */
+.user-btn{display:flex;align-items:center;gap:8px;border:0;background:none;padding:4px 6px;border-radius:4px;text-align:left}
+.user-btn:hover{background:#fafbfc}
+.user-wrap{position:relative;flex:none}
+.user-menu{position:absolute;right:0;top:calc(100% + 6px);width:250px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(29,35,44,.14);z-index:10}
+.user-menu .um-head{padding:12px 14px;border-bottom:1px solid var(--line2)}
+.user-menu .um-head b{display:block;font-weight:500}
+.user-menu .um-head span{display:block;font-size:12px;color:var(--muted)}
+.user-menu button{display:block;width:100%;border:0;background:none;text-align:left;padding:9px 14px;font-size:13px}
+.user-menu button:hover{background:#fafbfc}
+.user-menu .danger{color:var(--bad)}
+.role-tag{font-size:11px;font-weight:500;color:var(--accent);background:var(--accent-soft);border-radius:3px;padding:1px 6px;margin-left:6px}
+
+/* Khác */
+.checks{display:flex;gap:16px;flex-wrap:wrap;height:34px;align-items:center}
+.checks label{display:flex;align-items:center;gap:6px;font-size:13px}
+.checks input{width:15px;height:15px}
+.row-actions{display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--line)}
+.btn.danger:hover{background:#fbf3f2}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.note{font-size:12px;color:var(--muted)}
+.section-title{font-size:14px;font-weight:600;margin:4px 0 0}
+@media (max-width:650px){.split{grid-template-columns:1fr}.otp input{width:40px}.mailbox{right:10px;bottom:10px;width:calc(100% - 20px)}}
+@media (max-width:650px){.user-txt{display:none}.user-btn>svg{display:none}}
+.user-txt b,.user-txt small{display:block;line-height:1.3}.user-txt b{font-size:13px;font-weight:500}.user-txt small{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<!-- Vùng gắn toàn bộ giao diện ứng dụng (Login hoặc Shell chính) -->
+<div id="root"></div>
+<!-- Hộp thoại modal dùng chung (tạo yêu cầu, chi tiết ticket, thêm user/khách hàng...) -->
+<dialog id="dialog"><div id="modal"></div></dialog>
+<!-- Thông báo nhanh (toast) ở góc dưới bên phải -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ================= Cấu hình & Hằng số hệ thống ================= */
+const STORE = 'fts-care-portal-v2';   // Khóa lưu dữ liệu giả lập trong localStorage
+const SESSION = 'fts-care-session-v2'; // Khóa lưu phiên đăng nhập hiện tại
+const IDLE_MIN = 30;                 // hết phiên sau 30 phút không thao tác
+const OTP_TTL = 5 * 60e3;            // mã OTP hiệu lực 5 phút
+const OTP_RESEND = 60e3;             // gửi lại sau 60 giây
+const OTP_MAX = 5;                   // nhập sai tối đa 5 lần
+const PW_MAX = 5;                    // sai mật khẩu 5 lần thì khóa tạm
+const LOCK_MIN = 5;                  // khóa tạm 5 phút
+const DEMO_PW = 'Demo@123';          // Mật khẩu mặc định cho các tài khoản demo
+
+// Nhãn hiển thị theo vai trò
+const ROLE = {admin:'Quản trị FTS',leader:'Leader',member:'Thành viên'};
+// Danh mục dịch vụ/phần mềm FTS cung cấp
+const services = {
+  HRM:{name:'FTSHRM',project:'Triển khai FTSHRM',description:'Hồ sơ nhân sự, chấm công và tính lương.',contact:'Nguyễn Minh Anh',version:'2026.12'},
+  AMS:{name:'FT.eAMS',project:'Quản lý tài sản FT.eAMS',description:'Hồ sơ tài sản, công cụ dụng cụ và bảo dưỡng.',contact:'Lê Thu Hà',version:'2026.11'}
+};
+// Danh sách nhân viên hỗ trợ FTS có thể được phân công
+const staff = ['Nguyễn Minh Anh','Lê Thu Hà','Trần Quốc Bảo'];
+// Các trạng thái của yêu cầu hỗ trợ (ticket) và nhóm trạng thái đã đóng
+const ticketStates = ['Đã tiếp nhận','Đang xử lý','Chờ bạn xác nhận','Chờ bạn duyệt','Đang đánh giá','Đã lên kế hoạch','Đã duyệt','Đã đóng'];
+const closedStates = ['Đã đóng','Đã hoàn thành'];
+const types = {issue:'Báo sự cố',upgrade:'Đề xuất nâng cấp',review:'Gửi đánh giá'};
+const typeLabel = {issue:'Sự cố',upgrade:'Nâng cấp'};
+
+// Cây menu điều hướng phân quyền theo từng vai trò (admin / leader / member)
+const NAV = {
+  admin:[['Giám sát',[['home','Tổng quan'],['customers','Khách hàng'],['tickets','Yêu cầu hỗ trợ']]],
+         ['Quản trị',[['users','Người dùng'],['reviews','Đánh giá'],['updates','Cập nhật dịch vụ'],['logs','Nhật ký đăng nhập']]]],
+  leader:[['Hỗ trợ',[['home','Tổng quan'],['tickets','Yêu cầu của công ty'],['reviews','Đánh giá']]],
+          ['Dịch vụ',[['services','Dịch vụ của công ty'],['updates','Cập nhật dịch vụ']]],
+          ['Quản lý công ty',[['members','Thành viên'],['logs','Nhật ký truy cập']]]],
+  member:[['Hỗ trợ',[['home','Tổng quan'],['tickets','Yêu cầu của tôi'],['reviews','Đánh giá']]],
+          ['Dịch vụ',[['services','Dịch vụ của tôi'],['updates','Cập nhật dịch vụ']]]]
+};
+
+/* ================= Dữ liệu mẫu (Seed Data) ================= */
+// Khởi tạo dữ liệu mặc định khi localStorage chưa có dữ liệu hợp lệ
+function seed() {
+  const u = (id,name,email,role,company,title,lastLogin) => ({id,name,email,password:DEMO_PW,role,company,title,status:'active',lastLogin,failed:0,lockUntil:0});
+  return {
+    companies:[
+      {id:'MA',name:'Công ty Minh An',services:['HRM','AMS'],status:'active',since:'2025-03-01'},
+      {id:'TL',name:'Công ty Thành Long',services:['HRM'],status:'active',since:'2025-08-15'},
+      {id:'PH',name:'Công ty Phú Hưng',services:['AMS'],status:'active',since:'2026-02-10'}
+    ],
+    users:[
+      u('U01','Quản trị FTS','admin@fts.vn','admin','','Quản trị hệ thống','2026-12-02T08:05:00+07:00'),
+      u('U02','Phạm Thu Trang','trang.pham@minhan.vn','leader','MA','Trưởng phòng Nhân sự','2026-12-02T08:40:00+07:00'),
+      u('U03','Đỗ Văn Hùng','hung.do@minhan.vn','member','MA','Chuyên viên tài sản','2026-12-01T16:20:00+07:00'),
+      u('U04','Vũ Hoàng Nam','nam.vu@thanhlong.vn','leader','TL','Kế toán trưởng','2026-11-28T09:10:00+07:00'),
+      u('U05','Ngô Bích Ngọc','ngoc.ngo@thanhlong.vn','member','TL','Chuyên viên C&B','2026-12-02T07:55:00+07:00'),
+      u('U06','Trịnh Minh Đức','duc.trinh@phuhung.vn','leader','PH','Trưởng phòng Hành chính','2026-11-20T14:00:00+07:00')
+    ],
+    tickets:[
+      {id:'SC-104',company:'MA',project:'HRM',type:'issue',title:'Không đồng bộ dữ liệu chấm công',body:'Dữ liệu ca đêm chưa hiển thị trong báo cáo tổng hợp.',date:'2026-12-02T08:45:00+07:00',state:'Đang xử lý',employee:'Nguyễn Minh Anh',severity:'Ảnh hưởng nhiều người',by:'U02',events:[{by:'FTS · Nguyễn Minh Anh',side:'fts',note:'Đội hỗ trợ đang kiểm tra dữ liệu đồng bộ từ máy chấm công.',date:'2026-12-02T09:30:00+07:00'}]},
+      {id:'NC-101',company:'MA',project:'HRM',type:'upgrade',title:'Báo cáo tăng ca theo phòng ban',body:'Cần báo cáo tổng giờ tăng ca theo từng phòng ban, xuất Excel hằng tháng.',date:'2026-11-27T10:00:00+07:00',state:'Chờ bạn duyệt',employee:'Nguyễn Minh Anh',by:'U03',events:[{by:'FTS · Nguyễn Minh Anh',side:'fts',note:'Phương án: thêm báo cáo tăng ca theo phòng ban trong phân hệ Chấm công, triển khai 10 ngày làm việc, không phát sinh phí. Đề nghị Leader duyệt.',date:'2026-12-01T15:00:00+07:00'}]},
+      {id:'NC-100',company:'MA',project:'AMS',type:'upgrade',title:'Thêm cảnh báo lịch bảo dưỡng',body:'Nhắc người phụ trách trước hạn bảo dưỡng 7 ngày.',date:'2026-11-30T09:00:00+07:00',state:'Đã lên kế hoạch',employee:'Lê Thu Hà',by:'U03',events:[{by:'FTS · Lê Thu Hà',side:'fts',note:'Yêu cầu đã được đưa vào kế hoạch cải tiến.',date:'2026-12-01T09:00:00+07:00'}]},
+      {id:'SC-098',company:'MA',project:'AMS',type:'issue',title:'Lỗi tải biên bản bàn giao',body:'Không tải được một số biên bản bàn giao cũ.',date:'2026-11-29T14:00:00+07:00',state:'Chờ bạn xác nhận',employee:'Lê Thu Hà',severity:'Ảnh hưởng một người',by:'U03',events:[{by:'FTS · Lê Thu Hà',side:'fts',note:'FTS đã cập nhật hồ sơ. Vui lòng thử tải lại biên bản và xác nhận kết quả.',date:'2026-12-02T10:00:00+07:00'}]},
+      {id:'SC-105',company:'TL',project:'HRM',type:'issue',title:'Bảng lương tháng 11 tính sai phụ cấp',body:'Phụ cấp ăn ca của nhân viên ca 3 bị tính 2 lần.',date:'2026-12-02T08:10:00+07:00',state:'Đã tiếp nhận',employee:'',severity:'Gián đoạn công việc',by:'U05',events:[]},
+      {id:'SC-097',company:'TL',project:'HRM',type:'issue',title:'Không đăng nhập được ứng dụng di động',body:'Nhân viên báo lỗi phiên đăng nhập trên Android.',date:'2026-11-25T08:00:00+07:00',state:'Đã đóng',employee:'Trần Quốc Bảo',severity:'Ảnh hưởng nhiều người',by:'U04',events:[{by:'FTS · Trần Quốc Bảo',side:'fts',note:'Đã phát hành bản vá 2026.11.3.',date:'2026-11-26T11:00:00+07:00'},{by:'Vũ Hoàng Nam',side:'customer',note:'Xác nhận đã khắc phục.',date:'2026-11-26T15:00:00+07:00'}]},
+      {id:'SC-103',company:'PH',project:'AMS',type:'issue',title:'Sai khấu hao công cụ dụng cụ',body:'Kỳ phân bổ tháng 11 lệch so với bảng tính.',date:'2026-11-28T13:30:00+07:00',state:'Đang xử lý',employee:'Lê Thu Hà',severity:'Ảnh hưởng một người',by:'U06',events:[{by:'FTS · Lê Thu Hà',side:'fts',note:'Đang đối chiếu công thức phân bổ.',date:'2026-11-29T09:00:00+07:00'}]}
+    ],
+    reviews:[
+      {id:'DG-201',company:'TL',project:'HRM',ticket:'SC-097',employee:'Trần Quốc Bảo',service:4,staff:5,note:'Xử lý nhanh, hướng dẫn rõ ràng.',date:'2026-11-26T16:00:00+07:00',by:'U04'}
+    ],
+    notices:[
+      {id:'UP-001',kind:'Phiên bản mới',project:'HRM',date:'2026-12-02',title:'FTSHRM 2026.12 cải thiện báo cáo chấm công',text:'Bổ sung bộ lọc theo ca và cải thiện hiển thị dữ liệu kỳ công. Kiểm tra lại báo cáo tổng hợp sau khi cập nhật.'},
+      {id:'UP-002',kind:'Bảo trì',project:'AMS',date:'2026-12-01',title:'Lịch bảo trì FT.eAMS ngày 06/12',text:'Dự kiến 21:00–22:00 giờ Việt Nam. Việc tải tệp hồ sơ tài sản có thể gián đoạn trong khoảng thời gian này.'}
+    ],
+    reads:{},
+    logs:[
+      {at:'2026-12-02T08:40:00+07:00',user:'U02',email:'trang.pham@minhan.vn',company:'MA',event:'Đăng nhập thành công',detail:'Xác thực OTP email'},
+      {at:'2026-12-02T08:05:00+07:00',user:'U01',email:'admin@fts.vn',company:'',event:'Đăng nhập thành công',detail:'Xác thực OTP email'},
+      {at:'2026-12-02T07:55:00+07:00',user:'U05',email:'ngoc.ngo@thanhlong.vn',company:'TL',event:'Đăng nhập thành công',detail:'Xác thực OTP email'},
+      {at:'2026-12-02T07:53:00+07:00',user:'U05',email:'ngoc.ngo@thanhlong.vn',company:'TL',event:'Sai OTP',detail:'Còn 4 lần nhập'},
+      {at:'2026-12-01T17:30:00+07:00',user:'U03',email:'hung.do@minhan.vn',company:'MA',event:'Đăng xuất',detail:''}
+    ]
+  };
+}
+
+/* ================= Trạng thái ứng dụng & Lưu trữ ================= */
+let db = load();              // Cơ sở dữ liệu giả lập (companies, users, tickets, reviews, notices, reads, logs)
+let session = loadSession();  // Phiên đăng nhập hiện tại: {userId, start, last}
+let page = 'home';            // Trang hiện tại đang hiển thị
+let filter = {};              // Bộ lọc hiện tại của các bảng (search, company, project, state...)
+let selection = {};           // Ngữ cảnh item đang mở trong modal (ticketId, companyId, form...)
+let pending = null;           // luồng đăng nhập: {userId, code, expires, resendAt, attempts}
+let authStep = 'login';       // Bước đăng nhập hiện tại: 'login' (mật khẩu) hoặc 'otp' (xác thực 2 lớp)
+let authMsg = null;           // Thông báo lỗi/thông tin hiển thị trên màn hình đăng nhập
+let timer = null;             // Bộ đếm ngược thời gian OTP (setInterval)
+let toastTimer;               // Bộ đếm tự ẩn thông báo toast
+let lastTouch = 0;            // Mốc thời gian cập nhật hoạt động gần nhất (throttle lưu session)
+
+// Đọc dữ liệu từ localStorage; nếu lỗi hoặc chưa có thì trả về seed()
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE));
+    if (s && Array.isArray(s.users) && Array.isArray(s.tickets) && Array.isArray(s.companies)) return s;
+  } catch {}
+  return seed();
+}
+// Lưu toàn bộ db vào localStorage
+function save() {
+  try { localStorage.setItem(STORE,JSON.stringify(db)); return true; }
+  catch { toast('Trình duyệt không lưu được thay đổi.'); return false; }
+}
+// Đọc phiên đăng nhập từ localStorage và kiểm tra còn hạn idle hay không
+function loadSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SESSION));
+    if (s && s.userId && Date.now() - s.last < IDLE_MIN * 60e3) return s;
+  } catch {}
+  return null;
+}
+// Ghi nhận trạng thái phiên hiện tại vào localStorage
+function storeSession() { try { localStorage.setItem(SESSION,JSON.stringify(session)); } catch {} }
+
+/* ================= Tiện ích & Hỗ trợ hiển thị ================= */
+// Tập hợp SVG path cho các icon dùng trong giao diện
+const icons = {
+  bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>',
+  down:'<path d="m6 9 6 6 6-6"/>'
+};
+const icon = n => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[n] + '</svg>';
+// Escape ký tự HTML để chống XSS khi render chuỗi vào DOM
+const esc = v => String(v ?? '').replace(/[&<>"']/g,c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opt = (v,l,sel) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`;
+// Định dạng ngày và ngày-giờ theo chuẩn Việt Nam (múi giờ +07:00)
+const dF = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const dtF = new Intl.DateTimeFormat('vi-VN',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Ho_Chi_Minh'});
+const fDate = v => v ? dF.format(new Date(v)) : '—';
+const fDT = v => v ? dtF.format(new Date(v)) : 'Chưa đăng nhập';
+const now = () => new Date().toISOString();
+const empty = t => `<p class="empty">${esc(t)}</p>`;
+// Ánh xạ tên trạng thái sang class màu sắc của chip (ok, warn, bad, info)
+const tone = s => {
+  if (['Đã đóng','Đã duyệt','Đang sử dụng','Đã hoàn thành','Đã đọc','Hoạt động','Đăng nhập thành công'].includes(s)) return 'ok';
+  if (s.startsWith('Chờ') || ['Bảo trì','Sai mật khẩu','Sai OTP','Tạm ngưng'].includes(s)) return 'warn';
+  if (['Gián đoạn công việc','Đã khóa','Khóa tạm thời','Hết lượt OTP'].includes(s)) return 'bad';
+  if (['Đang xử lý','Đã tiếp nhận','Đã lên kế hoạch','Đang đánh giá','Phiên bản mới','Mới','Chưa đọc','Gửi OTP'].includes(s)) return 'info';
+  return '';
+};
+// Các hàm tạo nhanh thành phần HTML (chip, tiêu đề trang, card, KPI, bảng, ô nhập)
+const chip = l => `<span class="chip ${tone(l)}">${esc(l)}</span>`;
+const pageHead = (t,c,a='') => `<div class="page-head"><div><h1>${t}</h1><p>${c}</p></div>${a ? `<div class="head-actions">${a}</div>` : ''}</div>`;
+const card = (t,sub,body,action='') => `<section class="card"><div class="card-head"><div><h2>${t}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${action}</div>${body}</section>`;
+const kpi = (l,v,n) => `<div class="card kpi"><span>${l}</span><strong>${v}</strong><small>${n}</small></div>`;
+const table = (head,rows) => `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+const field = (label,el,req=false) => `<label class="fld"><span>${label}${req ? ' <i class="req">*</i>' : ''}</span>${el}</label>`;
+const select = (name,choices,req=true,extra='') => `<select name="${name}"${req ? ' required' : ''}${extra}>${choices}</select>`;
+// Che bớt email khi hiển thị ở bước xác thực OTP (vd: t***g@minhan.vn)
+const mask = email => { const [a,d] = email.split('@'); return a.slice(0,1) + '***' + a.slice(-1) + '@' + d; };
+const statusLabel = u => u.status === 'locked' ? 'Đã khóa' : 'Hoạt động';
+
+// Các hàm truy xuất thông tin người dùng hiện tại và kiểm tra quyền/phạm vi dữ liệu
+const me = () => db.users.find(u => u.id === session?.userId);
+const comp = id => db.companies.find(c => c.id === id);
+const userById = id => db.users.find(u => u.id === id);
+const isAdmin = () => me()?.role === 'admin';
+const isLeader = () => me()?.role === 'leader';
+const isOpen = t => !closedStates.includes(t.state);
+// Lọc danh sách yêu cầu (ticket) theo vai trò: admin xem hết, leader xem cả công ty, member xem của mình
+function visibleTickets() {
+  const u = me();
+  if (u.role === 'admin') return db.tickets;
+  if (u.role === 'leader') return db.tickets.filter(t => t.company === u.company);
+  return db.tickets.filter(t => t.by === u.id);
+}
+// Lọc thông báo cập nhật dịch vụ theo các phần mềm mà công ty đang sử dụng
+function visibleNotices() {
+  const u = me();
+  if (u.role === 'admin') return db.notices;
+  const svc = comp(u.company).services;
+  return db.notices.filter(n => svc.includes(n.project));
+}
+// Lọc danh sách đánh giá theo vai trò
+function visibleReviews() {
+  const u = me();
+  if (u.role === 'admin') return db.reviews;
+  if (u.role === 'leader') return db.reviews.filter(r => r.company === u.company);
+  return db.reviews.filter(r => r.by === u.id);
+}
+const readList = () => db.reads[me().id] || [];
+const unreadCount = () => isAdmin() ? 0 : visibleNotices().filter(n => !readList().includes(n.id)).length;
+const sortByDate = list => list.slice().sort((a,b) => String(b.date).localeCompare(String(a.date)));
+const lastLoginOf = cid => db.users.filter(u => u.company === cid && u.lastLogin).map(u => u.lastLogin).sort().at(-1);
+const avg = (list,key) => list.length ? (list.reduce((s,r) => s + r[key],0) / list.length).toFixed(1) : '—';
+
+// Ghi nhận sự kiện đăng nhập/OTP/đăng xuất vào nhật ký (giữ tối đa 500 bản ghi mới nhất)
+function log(user,email,event,detail='') {
+  db.logs.unshift({at:now(),user:user?.id || '',email,company:user?.company || '',event,detail});
+  db.logs = db.logs.slice(0,500);
+}
+// Hiển thị thông báo toast trong 3.75 giây
+function toast(m) {
+  const box = document.querySelector('#toast');
+  box.textContent = m;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { box.textContent = ''; },3750);
+}
+
+/* ================= Đăng nhập 2 lớp (2FA qua Email OTP) ================= */
+const root = document.querySelector('#root');
+const dialog = document.querySelector('#dialog');
+const modal = document.querySelector('#modal');
+
+// Render màn hình đăng nhập (Bước 1: Email/Mật khẩu, Bước 2: Nhập mã OTP + Bảng tài khoản dùng thử)
+function renderLogin() {
+  clearInterval(timer);
+  document.title = 'Đăng nhập | FTS Care';
+  const msg = authMsg ? `<div class="alert ${authMsg.type === 'info' ? 'info' : ''}" role="alert"><span>${esc(authMsg.text)}</span></div>` : '';
+  let body;
+  if (authStep === 'otp' && pending) {
+    const u = userById(pending.userId);
+    body = `<div class="card-head"><div><h2>Xác thực 2 lớp</h2><p>Nhập mã OTP gửi qua email</p></div></div>
+      <form class="card-body" id="otp-form" autocomplete="off">
+        <div class="steps"><span>1. Tài khoản</span><span class="on">2. Mã OTP</span></div>
+        <p style="margin:0">Mã gồm 6 chữ số đã gửi tới <b>${esc(mask(u.email))}</b>. Mã chỉ dùng một lần.</p>
+        ${msg}
+        <div class="otp" id="otp">${[0,1,2,3,4,5].map(i => `<input inputmode="numeric" maxlength="1" pattern="[0-9]" aria-label="Chữ số ${i + 1}" data-otp="${i}">`).join('')}</div>
+        <div class="otp-meta"><span>Mã hết hạn sau <b id="otp-exp"></b></span><span>Còn <b>${OTP_MAX - pending.attempts}</b> lần nhập</span></div>
+        <button class="btn block">Xác nhận</button>
+        <div class="otp-meta"><button type="button" class="link" id="otp-back">Đổi tài khoản</button><button type="button" class="link" id="otp-resend"></button></div>
+      </form>`;
+  } else {
+    body = `<div class="card-head"><div><h2>Đăng nhập</h2><p>Dành cho khách hàng và quản trị FTS</p></div></div>
+      <form class="card-body" id="login-form" autocomplete="on">
+        <div class="steps"><span class="on">1. Tài khoản</span><span>2. Mã OTP</span></div>
+        ${msg}
+        ${field('Email','<input type="email" name="email" autocomplete="username" required>',true)}
+        ${field('Mật khẩu','<div class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" id="pw-toggle">Hiện</button></div>',true)}
+        <button class="btn block">Tiếp tục</button>
+        <div class="otp-meta"><span>Sau bước này, hệ thống gửi mã OTP tới email của bạn.</span><button type="button" class="link" id="forgot">Quên mật khẩu?</button></div>
+      </form>`;
+  }
+  const demo = `<section class="card demo-acc"><div class="card-head"><div><h2>Tài khoản dùng thử</h2><p>Bấm một dòng để điền sẵn · mật khẩu chung ${DEMO_PW}</p></div></div>
+    ${table('<th>Email</th><th>Vai trò</th><th>Đơn vị</th>',db.users.filter(u => ['U01','U02','U03','U04'].includes(u.id)).map(u =>
+      `<tr data-fill="${esc(u.email)}"><td>${esc(u.email)}</td><td>${ROLE[u.role]}</td><td>${esc(u.company ? comp(u.company).name : 'FTS')}</td></tr>`).join(''))}</section>`;
+  root.innerHTML = `<div class="auth"><div class="auth-box"><div class="auth-brand"><span class="mark">FTS</span><div><b>FTS Care</b><small>Cổng khách hàng</small></div></div>
+    <section class="card">${body}</section>${authStep === 'login' ? demo : ''}<p class="auth-foot">Phiên bản demo · dữ liệu giả lập</p></div></div>${mailbox()}`;
+  if (authStep === 'otp') { tickOtp(); timer = setInterval(tickOtp,1000); root.querySelector('[data-otp="0"]').focus(); }
+  else root.querySelector('[name=email]').focus();
+}
+// Hiển thị hộp thư mô phỏng ở góc màn hình để lấy mã OTP trong bản demo
+function mailbox() {
+  if (authStep !== 'otp' || !pending) return '';
+  const u = userById(pending.userId);
+  return `<aside class="mailbox" aria-label="Email mô phỏng"><div class="card-head"><div><h2>Hộp thư mô phỏng</h2><p>Chỉ có ở bản demo, hệ thống thật gửi qua email</p></div><button class="icon-btn" id="mail-close" aria-label="Ẩn hộp thư">${icon('close')}</button></div>
+    <div class="mail-meta"><span>Từ: <b>FTS Care &lt;no-reply@fts.vn&gt;</b></span><span>Đến: <b>${esc(u.email)}</b></span><span>Tiêu đề: <b>Mã xác thực đăng nhập FTS Care</b></span></div>
+    <div class="mail-body"><span>Xin chào ${esc(u.name)},</span><span>Mã xác thực đăng nhập của bạn là:</span><span class="mail-code">${pending.code}</span>
+    <span class="note">Mã hết hạn sau 5 phút. Không chia sẻ mã này với bất kỳ ai, kể cả nhân viên FTS.</span></div></aside>`;
+}
+// Cập nhật đồng hồ đếm ngược thời gian hết hạn OTP và thời gian chờ gửi lại mã
+function tickOtp() {
+  if (!pending) return;
+  const exp = root.querySelector('#otp-exp');
+  const rs = root.querySelector('#otp-resend');
+  if (!exp) return clearInterval(timer);
+  const left = Math.max(0,pending.expires - Date.now());
+  exp.textContent = String(Math.floor(left / 60000)).padStart(2,'0') + ':' + String(Math.floor(left / 1000) % 60).padStart(2,'0');
+  const wait = Math.ceil((pending.resendAt - Date.now()) / 1000);
+  rs.disabled = wait > 0;
+  rs.textContent = wait > 0 ? `Gửi lại mã (${wait}s)` : 'Gửi lại mã';
+  rs.style.color = wait > 0 ? 'var(--muted)' : '';
+}
+// Sinh mã OTP 6 chữ số ngẫu nhiên an toàn bằng Web Crypto API
+function newCode() {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return String(a[0] % 1e6).padStart(6,'0');
+}
+// Tạo phiên OTP mới, ghi nhật ký và lưu vào db
+function sendOtp(u) {
+  pending = {userId:u.id,code:newCode(),expires:Date.now() + OTP_TTL,resendAt:Date.now() + OTP_RESEND,attempts:0};
+  log(u,u.email,'Gửi OTP','Tới ' + mask(u.email));
+  save();
+}
+// Xử lý bước 1: Kiểm tra email, mật khẩu, khóa tạm thời và trạng thái tài khoản/công ty
+function submitLogin(fd) {
+  const email = String(fd.get('email')).trim().toLowerCase();
+  const pw = String(fd.get('password'));
+  const u = db.users.find(x => x.email.toLowerCase() === email);
+  const fail = text => { authMsg = {text}; renderLogin(); root.querySelector('[name=email]').value = email; };
+  if (u && u.lockUntil > Date.now()) return fail(`Tài khoản tạm khóa do nhập sai nhiều lần. Thử lại sau ${Math.ceil((u.lockUntil - Date.now()) / 60000)} phút.`);
+  if (!u || u.password !== pw) {
+    if (u) {
+      u.failed = (u.failed || 0) + 1;
+      log(u,email,'Sai mật khẩu',`Lần ${u.failed}/${PW_MAX}`);
+      if (u.failed >= PW_MAX) { u.lockUntil = Date.now() + LOCK_MIN * 60e3; u.failed = 0; log(u,email,'Khóa tạm thời',`${LOCK_MIN} phút`); }
+    } else log(null,email,'Sai mật khẩu','Email không tồn tại');
+    save();
+    return fail('Email hoặc mật khẩu không đúng.');
+  }
+  if (u.status === 'locked') return fail('Tài khoản đã bị khóa. Liên hệ Leader công ty hoặc FTS.');
+  if (u.company && comp(u.company).status !== 'active') return fail('Khách hàng đang tạm ngưng dịch vụ. Liên hệ FTS.');
+  u.failed = 0;
+  sendOtp(u);
+  authStep = 'otp';
+  authMsg = null;
+  renderLogin();
+}
+// Xử lý bước 2: Kiểm tra mã OTP, giới hạn số lần sai, cấp session nếu hợp lệ
+function submitOtp() {
+  const code = [...root.querySelectorAll('[data-otp]')].map(i => i.value).join('');
+  const u = userById(pending.userId);
+  const fail = text => { authMsg = {text}; renderLogin(); };
+  if (!/^\d{6}$/.test(code)) return fail('Nhập đủ 6 chữ số.');
+  if (Date.now() > pending.expires) return fail('Mã đã hết hạn. Bấm Gửi lại mã để nhận mã mới.');
+  if (code !== pending.code) {
+    pending.attempts++;
+    log(u,u.email,'Sai OTP',`Còn ${OTP_MAX - pending.attempts} lần nhập`);
+    if (pending.attempts >= OTP_MAX) {
+      log(u,u.email,'Hết lượt OTP','Hủy phiên đăng nhập');
+      save();
+      pending = null; authStep = 'login';
+      authMsg = {text:'Nhập sai mã quá 5 lần. Vui lòng đăng nhập lại.'};
+      return renderLogin();
+    }
+    save();
+    return fail(`Mã không đúng. Còn ${OTP_MAX - pending.attempts} lần nhập.`);
+  }
+  u.lastLogin = now();
+  log(u,u.email,'Đăng nhập thành công','Xác thực OTP email');
+  save();
+  session = {userId:u.id,start:Date.now(),last:Date.now()};
+  storeSession();
+  pending = null; authStep = 'login'; authMsg = null;
+  clearInterval(timer);
+  page = 'home'; filter = {};
+  renderShell();
+  toast('Xin chào ' + u.name + '.');
+}
+// Đăng xuất khỏi phiên làm việc hiện tại và quay về màn hình đăng nhập
+function logout(reason = '') {
+  const u = me();
+  if (u) { log(u,u.email,reason ? 'Hết phiên' : 'Đăng xuất',reason); save(); }
+  session = null;
+  try { localStorage.removeItem(SESSION); } catch {}
+  if (dialog.open) dialog.close();
+  authStep = 'login';
+  authMsg = reason ? {text:reason,type:'info'} : {text:'Bạn đã đăng xuất.',type:'info'};
+  renderLogin();
+}
+// Gia hạn thời gian hoạt động của phiên (throttle mỗi 15 giây để giảm ghi localStorage)
+function touch() {
+  if (!session || Date.now() - lastTouch < 15000) return;
+  lastTouch = Date.now();
+  session.last = Date.now();
+  storeSession();
+}
+// Kiểm tra định kỳ mỗi 30 giây: tự động đăng xuất nếu người dùng không thao tác quá IDLE_MIN phút
+setInterval(() => {
+  if (session && Date.now() - session.last > IDLE_MIN * 60e3) logout(`Phiên làm việc đã hết hạn sau ${IDLE_MIN} phút không thao tác.`);
+},30000);
+
+/* ================= Khung ứng dụng (App Shell & Điều hướng) ================= */
+// Dựng khung giao diện chính gồm Sidebar, Topbar, vùng nội dung #main và Footer
+function renderShell() {
+  const u = me();
+  const co = u.company ? comp(u.company) : null;
+  const initials = u.role === 'admin' ? 'AD' : u.name.split(' ').slice(-2).map(w => w[0]).join('').toUpperCase();
+  root.innerHTML = `<div class="app" id="app">
+  <aside class="sidebar" aria-label="Menu chính">
+    <button class="brand" data-page="home"><span class="mark">FTS</span><span><b>FTS Care</b><small>${u.role === 'admin' ? 'Quản trị khách hàng' : 'Cổng khách hàng'}</small></span></button>
+    <nav class="menu">${NAV[u.role].map(([g,items]) => `<div class="menu-group">${g}</div>` + items.map(([id,label]) =>
+      `<button data-page="${id}">${label}<span class="count" data-count="${id}" hidden></span></button>`).join('')).join('')}</nav>
+    <div class="side-foot">Phiên bản demo · dữ liệu giả lập</div>
+  </aside>
+  <div class="scrim" data-close-nav></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" id="menu-toggle" aria-label="Mở menu">${icon('menu')}</button>
+      <div class="crumb" id="crumb"></div>
+      <label class="top-search"><span>${icon('search')}</span><input type="search" id="global-search" placeholder="Tìm yêu cầu theo mã, tiêu đề" aria-label="Tìm yêu cầu"></label>
+      ${u.role === 'admin' ? '' : `<button class="icon-btn" data-page="updates" aria-label="Xem cập nhật dịch vụ">${icon('bell')}<b id="unread" hidden></b></button>`}
+      <div class="user-wrap"><button class="user-btn" id="user-btn" aria-haspopup="menu" aria-expanded="false"><span class="avatar">${esc(initials)}</span><div class="user-txt"><b>${esc(u.name)}</b><small>${ROLE[u.role]}${co ? ' · ' + esc(co.name) : ''}</small></div>${icon('down')}</button>
+        <div class="user-menu" id="user-menu" role="menu" hidden><div class="um-head"><b>${esc(u.name)}</b><span>${esc(u.email)}</span><span>${ROLE[u.role]}${co ? ' · ' + esc(co.name) : ' · FTS'}</span><span>Đăng nhập lúc ${fDT(u.lastLogin)}</span></div>
+        <button role="menuitem" class="danger" id="logout">Đăng xuất</button></div></div>
+    </header>
+    <main id="main" class="content"></main>
+    <footer class="footer"><span>FTS Care · ${u.role === 'admin' ? 'Quản trị khách hàng FTS' : 'Cổng dịch vụ dành cho khách hàng FTS'}</span><span>Phiên tự hết hạn sau ${IDLE_MIN} phút không thao tác</span></footer>
+  </div></div>`;
+  render();
+}
+function pageTitle(id) {
+  for (const [,items] of NAV[me().role]) for (const [k,l] of items) if (k === id) return l;
+  return '';
+}
+// Cập nhật trạng thái menu, badge số lượng, breadcrumb và render nội dung trang hiện tại
+function render() {
+  const u = me();
+  if (!u) return logout();
+  const allowed = NAV[u.role].flatMap(([,items]) => items.map(i => i[0]));
+  if (!allowed.includes(page)) page = 'home';
+  for (const b of root.querySelectorAll('.menu [data-page]')) b.toggleAttribute('aria-current',b.dataset.page === page), b.dataset.page === page && b.setAttribute('aria-current','page');
+  const counts = {tickets:visibleTickets().filter(isOpen).length,updates:unreadCount(),
+    members:0,customers:0};
+  for (const el of root.querySelectorAll('[data-count]')) { const v = counts[el.dataset.count]; el.textContent = v || ''; el.hidden = !v; }
+  const bell = root.querySelector('#unread');
+  if (bell) { bell.textContent = unreadCount(); bell.hidden = !unreadCount(); }
+  root.querySelector('#crumb').innerHTML = `FTS Care / <b>${pageTitle(page)}</b>`;
+  document.title = pageTitle(page) + ' | FTS Care';
+  root.querySelector('#main').innerHTML = PAGES[page]();
+}
+// Chuyển trang kèm bộ lọc tùy chọn, đóng menu mobile và cuộn lên đầu trang
+function showPage(next,f = {}) {
+  page = next; filter = {...f};
+  root.querySelector('#app')?.classList.remove('nav-open');
+  render();
+  window.scrollTo(0,0);
+}
+// Mở hộp thoại <dialog> với tiêu đề và nội dung HTML truyền vào
+function show(title,body) {
+  modal.innerHTML = `<header class="modal-head"><h2 id="modal-title">${esc(title)}</h2><button class="icon-btn" type="button" data-close aria-label="Đóng">${icon('close')}</button></header>` + body;
+  dialog.setAttribute('aria-labelledby','modal-title');
+  if (!dialog.open) dialog.showModal();
+}
+const formEnd = (label,cancel='Hủy') => `<div class="error" role="alert"></div></div><div class="modal-actions"><button type="button" class="btn secondary" data-close>${cancel}</button><button class="btn">${label}</button></div></form>`;
+const error = m => { modal.querySelector('.error').textContent = m; };
+const createButton = (type,project='',style='') => `<button class="btn ${style}" data-create="${type}" data-project="${esc(project)}">${types[type]}</button>`;
+
+/* ================= Bảng yêu cầu & Bộ lọc ================= */
+// Render bảng danh sách yêu cầu hỗ trợ (chế độ 'compact' cho trang Tổng quan, 'full' cho trang Yêu cầu)
+function ticketTable(list,mode='full') {
+  if (!list.length) return empty('Chưa có yêu cầu phù hợp.');
+  const admin = isAdmin(), leader = isLeader();
+  if (mode === 'compact') return table('<th>Mã</th><th>Tiêu đề</th><th>Trạng thái</th>',list.map(t =>
+    `<tr><td class="nowrap">${esc(t.id)}</td><td><button class="link" data-ticket="${esc(t.id)}">${esc(t.title)}</button><span class="sub">${admin ? esc(comp(t.company).name) + ' · ' : ''}${esc(services[t.project].name)}${leader ? ' · ' + esc(userById(t.by)?.name) : ''} · ${fDate(t.date)}</span></td><td>${chip(t.state)}</td></tr>`).join(''));
+  return table(`<th>Mã</th><th>Tiêu đề</th>${admin ? '<th>Khách hàng</th>' : ''}<th>Dịch vụ</th><th>Loại</th>${admin || leader ? '<th>Người gửi</th>' : ''}<th>Ngày gửi</th><th>Đầu mối FTS</th><th>Trạng thái</th>`,
+    list.map(t => `<tr><td class="nowrap">${esc(t.id)}</td><td><button class="link" data-ticket="${esc(t.id)}">${esc(t.title)}</button>${t.severity ? `<span class="sub">${esc(t.severity)}</span>` : ''}</td>
+      ${admin ? `<td class="nowrap">${esc(comp(t.company).name)}</td>` : ''}<td class="nowrap">${esc(services[t.project].name)}</td><td class="nowrap">${typeLabel[t.type]}</td>
+      ${admin || leader ? `<td class="nowrap">${esc(userById(t.by)?.name || '—')}</td>` : ''}<td class="nowrap">${fDate(t.date)}</td>
+      <td class="nowrap">${t.employee ? esc(t.employee) : '<span class="chip warn">Chưa phân công</span>'}</td><td>${chip(t.state)}</td></tr>`).join(''));
+}
+// Lọc và sắp xếp danh sách yêu cầu theo từ khóa, khách hàng, dự án, trạng thái và chưa phân công
+function filteredTickets() {
+  const q = (filter.search || '').trim().toLocaleLowerCase('vi');
+  return sortByDate(visibleTickets()).filter(t => (!filter.company || t.company === filter.company) && (!filter.project || t.project === filter.project) &&
+    (!filter.state || t.state === filter.state) && (!filter.unassigned || !t.employee) &&
+    [t.id,t.title,t.body].join(' ').toLocaleLowerCase('vi').includes(q));
+}
+function ticketsBody() {
+  const list = filteredTickets();
+  return ticketTable(list) + `<div class="table-foot"><span>Hiển thị ${list.length} / ${visibleTickets().length} yêu cầu</span><span>Trang 1 / 1</span></div>`;
+}
+function noticeList() {
+  const list = visibleNotices();
+  return list.length ? sortByDate(list).map(n => `<div class="list-item"><div><button class="link" data-notice="${n.id}">${esc(n.title)}</button><span class="sub">${fDate(n.date)} · ${esc(services[n.project].name)} · ${esc(n.kind)}</span></div>${readList().includes(n.id) ? '' : chip('Mới')}</div>`).join('') : empty('Chưa có cập nhật.');
+}
+const companyServices = () => isAdmin() ? Object.keys(services) : comp(me().company).services;
+const projectOptions = (sel,label) => opt('',label,sel) + companyServices().map(id => opt(id,services[id].project,sel)).join('');
+
+/* ================= Các trang nội dung (Pages) ================= */
+// Mỗi key trong PAGES tương ứng với một route trong menu NAV
+const PAGES = {
+  home() {
+    const u = me();
+    if (u.role === 'admin') return adminHome();
+    if (u.role === 'leader') return leaderHome();
+    const mine = visibleTickets();
+    const waiting = mine.filter(t => t.state === 'Chờ bạn xác nhận');
+    const upg = mine.filter(t => t.state === 'Chờ bạn duyệt');
+    return pageHead('Tổng quan',`Xin chào ${esc(u.name)}. Theo dõi yêu cầu bạn đã gửi và cập nhật dịch vụ.`,createButton('review','','secondary') + createButton('upgrade','','secondary') + createButton('issue')) +
+      `<div class="grid kpis">${kpi('Yêu cầu đang mở',mine.filter(isOpen).length,'Do bạn gửi, chưa đóng')}${kpi('Chờ bạn xác nhận',waiting.length,'Xác nhận đã khắc phục')}${kpi('Đề xuất chờ Leader duyệt',upg.length,'Leader công ty quyết định')}${kpi('Cập nhật chưa đọc',unreadCount(),'Phiên bản mới và lịch bảo trì')}</div>` +
+      (waiting.length ? `<div class="alert"><span>Có ${waiting.length} yêu cầu đang chờ bạn xác nhận: ${waiting.map(t => esc(t.id)).join(', ')}.</span><button class="link" data-goto="tickets" data-state="Chờ bạn xác nhận">Xem yêu cầu</button></div>` : '') +
+      `<div class="grid cols">${card('Yêu cầu gần đây','Sắp xếp theo ngày gửi mới nhất',ticketTable(sortByDate(mine).slice(0,5),'compact'),'<button class="link" data-page="tickets">Xem tất cả</button>')}
+      ${card('Cập nhật dịch vụ','Phiên bản mới và lịch bảo trì',noticeList(),'<button class="link" data-page="updates">Xem tất cả</button>')}</div>`;
+  },
+  tickets() {
+    const list = visibleTickets();
+    const states = [...new Set(list.map(t => t.state))];
+    const admin = isAdmin();
+    const copy = admin ? 'Toàn bộ yêu cầu của các khách hàng: phân công đầu mối, cập nhật trạng thái và phản hồi.' :
+      isLeader() ? 'Toàn bộ yêu cầu do thành viên công ty gửi. Leader duyệt các đề xuất nâng cấp.' : 'Sự cố và đề xuất nâng cấp do bạn gửi.';
+    return pageHead(pageTitle('tickets'),copy,admin ? '' : createButton('upgrade','','secondary') + createButton('issue')) +
+      `<section class="card"><div class="filters"><input type="search" id="f-search" placeholder="Tìm theo mã hoặc tiêu đề" value="${esc(filter.search || '')}" aria-label="Tìm yêu cầu">
+      ${admin ? `<select id="f-company" aria-label="Lọc khách hàng">${opt('','Tất cả khách hàng',filter.company || '')}${db.companies.map(c => opt(c.id,c.name,filter.company)).join('')}</select>` : ''}
+      <select id="f-project" aria-label="Lọc dự án">${opt('','Tất cả dự án',filter.project || '')}${companyServices().map(id => opt(id,services[id].project,filter.project)).join('')}</select>
+      <select id="f-state" aria-label="Lọc trạng thái">${opt('','Tất cả trạng thái',filter.state || '')}${states.map(s => opt(s,s,filter.state)).join('')}</select>
+      ${admin ? `<label class="checks"><label><input type="checkbox" id="f-unassigned"${filter.unassigned ? ' checked' : ''}> Chưa phân công</label></label>` : ''}</div>
+      <div id="tickets">${ticketsBody()}</div></section>`;
+  },
+  services() {
+    const c = comp(me().company);
+    return pageHead(pageTitle('services'),'Phần mềm đang sử dụng và đầu mối phụ trách dự án.') + '<div class="grid two">' +
+      c.services.map(id => {
+        const s = services[id];
+        const open = visibleTickets().filter(t => t.project === id && isOpen(t)).length;
+        return `<section class="card svc"><div class="card-head"><div><h2>${esc(s.name)}</h2><p>${esc(s.project)}</p></div>${chip('Đang sử dụng')}</div>
+          <div class="card-body"><dl><dt>Mô tả</dt><dd>${esc(s.description)}</dd><dt>Phiên bản</dt><dd>${esc(s.version)}</dd><dt>Đầu mối FTS</dt><dd>${esc(s.contact)}</dd><dt>Yêu cầu đang mở</dt><dd>${open}</dd></dl></div>
+          <div class="card-foot">${createButton('issue',id,'secondary sm')}${createButton('upgrade',id,'secondary sm')}</div></section>`;
+      }).join('') + '</div>';
+  },
+  updates() {
+    const admin = isAdmin();
+    const list = sortByDate(visibleNotices());
+    const rows = list.map(n => {
+      const reach = db.companies.filter(c => c.services.includes(n.project)).length;
+      return `<tr><td class="nowrap">${fDate(n.date)}</td><td>${chip(n.kind)}</td><td><button class="link" data-notice="${n.id}">${esc(n.title)}</button><span class="sub">${esc(services[n.project].project)}</span></td><td class="nowrap">${esc(services[n.project].name)}</td>
+        <td>${admin ? reach + ' khách hàng' : chip(readList().includes(n.id) ? 'Đã đọc' : 'Chưa đọc')}</td></tr>`;
+    }).join('');
+    return pageHead('Cập nhật dịch vụ',admin ? 'Đăng thông báo phiên bản mới và lịch bảo trì tới khách hàng đang dùng dịch vụ.' : 'Thông tin phiên bản mới và lịch bảo trì của các dịch vụ đang sử dụng.',admin ? '<button class="btn" id="new-notice">Đăng cập nhật</button>' : '') +
+      card('Danh sách cập nhật',`${list.length} thông báo${admin ? '' : ' · ' + unreadCount() + ' chưa đọc'}`,list.length ? table(`<th>Ngày</th><th>Loại</th><th>Tiêu đề</th><th>Dịch vụ</th><th>${admin ? 'Gửi tới' : 'Trạng thái'}</th>`,rows) : empty('Chưa có cập nhật.'));
+  },
+  reviews() {
+    const admin = isAdmin();
+    const list = sortByDate(visibleReviews());
+    const body = list.length ? table(`<th>Mã</th>${admin ? '<th>Khách hàng</th>' : ''}<th>Dự án</th><th>Yêu cầu</th><th>Người đánh giá</th><th>Nhân viên hỗ trợ</th><th class="num">Dịch vụ</th><th class="num">Nhân viên</th><th>Nhận xét</th><th>Ngày</th>`,
+      list.map(r => `<tr><td class="nowrap">${esc(r.id)}</td>${admin ? `<td class="nowrap">${esc(comp(r.company).name)}</td>` : ''}<td>${esc(services[r.project].project)}</td><td class="nowrap">${esc(r.ticket || '—')}</td><td class="nowrap">${esc(userById(r.by)?.name || '—')}</td><td class="nowrap">${esc(r.employee)}</td>
+        <td class="num">${r.service}/5</td><td class="num">${r.staff}/5</td><td>${esc(r.note || '—')}</td><td class="nowrap">${fDate(r.date)}</td></tr>`).join('')) : empty('Chưa có đánh giá nào.');
+    return pageHead('Đánh giá trải nghiệm',admin ? 'Phản hồi của khách hàng về dịch vụ và nhân viên hỗ trợ FTS.' : 'Phản hồi về chất lượng dịch vụ FTS và nhân viên hỗ trợ.',admin ? '' : createButton('review')) +
+      card(admin ? 'Tất cả đánh giá' : 'Đánh giá đã gửi',`${list.length} đánh giá · điểm TB dịch vụ ${avg(list,'service')} · nhân viên ${avg(list,'staff')}`,body);
+  },
+  members() { return membersPage(); },
+  logs() { return logsPage(); },
+  customers() { return customersPage(); },
+  users() { return usersPage(); }
+};
+
+// Trang Tổng quan dành cho Quản trị FTS
+function adminHome() {
+  const open = db.tickets.filter(isOpen);
+  const unassigned = open.filter(t => !t.employee);
+  const waiting = open.filter(t => t.state.startsWith('Chờ bạn'));
+  const active = db.companies.filter(c => c.status === 'active');
+  const rows = db.companies.map(c => {
+    const t = db.tickets.filter(x => x.company === c.id && isOpen(x));
+    return `<tr><td><button class="link" data-company="${c.id}">${esc(c.name)}</button><span class="sub">${c.services.map(s => services[s].name).join(', ')}</span></td><td class="num">${t.length}</td><td class="num">${t.filter(x => !x.employee).length}</td><td class="nowrap">${fDT(lastLoginOf(c.id))}</td><td>${chip(c.status === 'active' ? 'Hoạt động' : 'Tạm ngưng')}</td></tr>`;
+  }).join('');
+  return pageHead('Tổng quan quản trị','Theo dõi toàn bộ khách hàng, yêu cầu hỗ trợ và hoạt động đăng nhập.','<button class="btn secondary" data-page="customers">Danh sách khách hàng</button><button class="btn" id="new-company">Thêm khách hàng</button>') +
+    `<div class="grid kpis">${kpi('Khách hàng đang hoạt động',`${active.length} / ${db.companies.length}`,`${db.users.filter(u => u.role !== 'admin' && u.status === 'active').length} người dùng đang hoạt động`)}
+    ${kpi('Yêu cầu đang mở',open.length,`${unassigned.length} yêu cầu chưa phân công`)}${kpi('Chờ khách hàng phản hồi',waiting.length,'Xác nhận khắc phục hoặc duyệt đề xuất')}
+    ${kpi('Điểm đánh giá TB',avg(db.reviews,'service') + ' / 5',`${db.reviews.length} lượt đánh giá`)}</div>` +
+    (unassigned.length ? `<div class="alert"><span>Có ${unassigned.length} yêu cầu mới chưa phân công đầu mối: ${unassigned.map(t => esc(t.id)).join(', ')}.</span><button class="link" data-goto="tickets" data-unassigned="1">Phân công ngay</button></div>` : '') +
+    `<div class="grid cols">${card('Tình hình theo khách hàng','Yêu cầu đang mở và lần đăng nhập gần nhất',table('<th>Khách hàng</th><th class="num">Đang mở</th><th class="num">Chưa phân công</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th>',rows),'<button class="link" data-page="customers">Xem tất cả</button>')}
+    ${card('Yêu cầu mới nhất','Từ tất cả khách hàng',ticketTable(sortByDate(db.tickets).slice(0,5),'compact'),'<button class="link" data-page="tickets">Xem tất cả</button>')}</div>`;
+}
+// Trang Tổng quan dành cho Leader công ty khách hàng
+function leaderHome() {
+  const u = me(), c = comp(u.company);
+  const list = visibleTickets();
+  const approve = list.filter(t => t.state === 'Chờ bạn duyệt');
+  const confirm = list.filter(t => t.state === 'Chờ bạn xác nhận');
+  const members = db.users.filter(x => x.company === c.id);
+  const memberRows = members.map(m => `<tr><td>${esc(m.name)}<span class="sub">${esc(m.title || '')}</span></td><td>${ROLE[m.role]}</td><td class="num">${list.filter(t => t.by === m.id).length}</td><td class="nowrap">${fDT(m.lastLogin)}</td><td>${chip(statusLabel(m))}</td></tr>`).join('');
+  return pageHead('Tổng quan công ty',`${esc(c.name)} · Leader theo dõi yêu cầu của toàn công ty và quản lý thành viên.`,createButton('upgrade','','secondary') + createButton('issue')) +
+    `<div class="grid kpis">${kpi('Yêu cầu đang mở',list.filter(isOpen).length,'Của toàn công ty')}${kpi('Đề xuất chờ bạn duyệt',approve.length,'Phương án nâng cấp từ FTS')}
+    ${kpi('Chờ xác nhận khắc phục',confirm.length,'Người gửi hoặc Leader xác nhận')}${kpi('Thành viên hoạt động',`${members.filter(m => m.status === 'active').length} / ${members.length}`,'Tài khoản truy cập cổng')}</div>` +
+    (approve.length ? `<div class="alert"><span>Có ${approve.length} đề xuất nâng cấp đang chờ bạn duyệt: ${approve.map(t => esc(t.id)).join(', ')}.</span><button class="link" data-goto="tickets" data-state="Chờ bạn duyệt">Xem và duyệt</button></div>` : '') +
+    `<div class="grid cols">${card('Yêu cầu gần đây của công ty','Kèm người gửi',ticketTable(sortByDate(list).slice(0,5),'compact'),'<button class="link" data-page="tickets">Xem tất cả</button>')}
+    ${card('Cập nhật dịch vụ','Phiên bản mới và lịch bảo trì',noticeList(),'<button class="link" data-page="updates">Xem tất cả</button>')}</div>
+    <div style="margin-top:14px">${card('Thành viên','Số yêu cầu đã gửi và lần đăng nhập gần nhất',table('<th>Họ tên</th><th>Vai trò</th><th class="num">Yêu cầu</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th>',memberRows),'<button class="link" data-page="members">Quản lý thành viên</button>')}</div>`;
+}
+function userRows(list,{showCompany=false,showTitle=true}={}) {
+  const self = me();
+  return list.map(u => `<tr><td><button class="link" data-user="${u.id}">${esc(u.name)}</button><span class="sub">${esc(u.email)}</span></td>
+    ${showCompany ? `<td class="nowrap">${esc(u.company ? comp(u.company).name : 'FTS')}</td>` : ''}<td class="nowrap">${ROLE[u.role]}</td>${showTitle ? `<td>${esc(u.title || '—')}</td>` : ''}
+    <td class="nowrap">${fDT(u.lastLogin)}</td><td>${chip(statusLabel(u))}${u.lockUntil > Date.now() ? ' ' + chip('Khóa tạm thời') : ''}</td>
+    <td><div class="row-actions">${u.id === self.id || (self.role === 'leader' && u.role !== 'member') ? '' :
+      `<button class="btn sm ${u.status === 'locked' ? 'secondary' : 'danger'}" data-toggle-user="${u.id}">${u.status === 'locked' ? 'Mở khóa' : 'Khóa'}</button>`}</div></td></tr>`).join('');
+}
+function membersPage() {
+  const c = comp(me().company);
+  const list = db.users.filter(u => u.company === c.id);
+  return pageHead('Thành viên',`Tài khoản truy cập cổng của ${esc(c.name)}. Leader thêm thành viên, khóa hoặc mở khóa tài khoản.`,'<button class="btn" data-new-user>Thêm thành viên</button>') +
+    card('Danh sách thành viên',`${list.length} tài khoản · ${list.filter(u => u.status === 'active').length} đang hoạt động`,
+      table('<th>Họ tên</th><th>Vai trò</th><th>Chức danh</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th></th>',userRows(list))) +
+    `<p class="note" style="margin-top:10px">Leader chỉ quản lý tài khoản Thành viên. Thêm hoặc đổi Leader do quản trị FTS thực hiện.</p>`;
+}
+function logsPage() {
+  const admin = isAdmin();
+  let list = admin ? db.logs : db.logs.filter(l => l.company === me().company);
+  const events = [...new Set(list.map(l => l.event))];
+  if (filter.event) list = list.filter(l => l.event === filter.event);
+  if (filter.company) list = list.filter(l => l.company === filter.company);
+  return pageHead(admin ? 'Nhật ký đăng nhập' : 'Nhật ký truy cập',admin ? 'Đăng nhập, xác thực OTP, đăng xuất và các lần nhập sai của mọi tài khoản.' : 'Hoạt động đăng nhập của thành viên công ty.') +
+    `<section class="card"><div class="filters"><select id="f-event" aria-label="Lọc sự kiện">${opt('','Tất cả sự kiện',filter.event || '')}${events.map(e => opt(e,e,filter.event)).join('')}</select>
+    ${admin ? `<select id="f-logco" aria-label="Lọc khách hàng">${opt('','Tất cả đơn vị',filter.company || '')}${db.companies.map(c => opt(c.id,c.name,filter.company)).join('')}</select>` : ''}</div>
+    ${list.length ? table(`<th>Thời gian</th><th>Người dùng</th>${admin ? '<th>Đơn vị</th>' : ''}<th>Sự kiện</th><th>Chi tiết</th>`,list.slice(0,200).map(l =>
+      `<tr><td class="nowrap">${fDT(l.at)}</td><td>${esc(userById(l.user)?.name || '—')}<span class="sub">${esc(l.email)}</span></td>${admin ? `<td class="nowrap">${esc(l.company ? comp(l.company)?.name : (l.user ? 'FTS' : '—'))}</td>` : ''}<td>${chip(l.event)}</td><td>${esc(l.detail || '—')}</td></tr>`).join('')) : empty('Chưa có nhật ký.')}
+    <div class="table-foot"><span>${list.length} sự kiện</span><span>Lưu 500 sự kiện gần nhất</span></div></section>`;
+}
+function customersPage() {
+  const q = (filter.search || '').toLocaleLowerCase('vi');
+  const list = db.companies.filter(c => (c.name + ' ' + c.id).toLocaleLowerCase('vi').includes(q));
+  const rows = list.map(c => {
+    const users = db.users.filter(u => u.company === c.id);
+    const t = db.tickets.filter(x => x.company === c.id);
+    const leaders = users.filter(u => u.role === 'leader').map(u => u.name).join(', ') || '—';
+    const rv = db.reviews.filter(r => r.company === c.id);
+    return `<tr><td class="nowrap">${esc(c.id)}</td><td><button class="link" data-company="${c.id}">${esc(c.name)}</button><span class="sub">Từ ${fDate(c.since)}</span></td><td>${c.services.map(s => services[s].name).join(', ')}</td>
+      <td>${esc(leaders)}</td><td class="num">${users.filter(u => u.status === 'active').length} / ${users.length}</td><td class="num">${t.filter(isOpen).length}</td>
+      <td class="num">${t.filter(x => x.state.startsWith('Chờ bạn')).length}</td><td class="num">${avg(rv,'service')}</td><td class="nowrap">${fDT(lastLoginOf(c.id))}</td><td>${chip(c.status === 'active' ? 'Hoạt động' : 'Tạm ngưng')}</td></tr>`;
+  }).join('');
+  return pageHead('Khách hàng','Toàn bộ khách hàng sử dụng cổng FTS Care: dịch vụ, Leader, người dùng và yêu cầu.','<button class="btn" id="new-company">Thêm khách hàng</button>') +
+    `<section class="card"><div class="filters"><input type="search" id="f-cosearch" placeholder="Tìm theo mã hoặc tên khách hàng" value="${esc(filter.search || '')}" aria-label="Tìm khách hàng"></div>
+    <div id="co-table">${list.length ? table('<th>Mã</th><th>Khách hàng</th><th>Dịch vụ</th><th>Leader</th><th class="num">Người dùng</th><th class="num">YC mở</th><th class="num">Chờ KH</th><th class="num">Điểm TB</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th>',rows) : empty('Không có khách hàng phù hợp.')}</div>
+    <div class="table-foot"><span>${list.length} khách hàng</span><span>Trang 1 / 1</span></div></section>`;
+}
+function usersPage() {
+  const q = (filter.search || '').toLocaleLowerCase('vi');
+  const list = db.users.filter(u => (!filter.company || (filter.company === 'FTS' ? !u.company : u.company === filter.company)) && (!filter.role || u.role === filter.role) &&
+    (!filter.status || u.status === filter.status) && (u.name + ' ' + u.email).toLocaleLowerCase('vi').includes(q));
+  return pageHead('Người dùng','Tài khoản của quản trị FTS và người dùng khách hàng. Thêm Leader, khóa hoặc mở khóa tài khoản.','<button class="btn" data-new-user>Thêm người dùng</button>') +
+    `<section class="card"><div class="filters"><input type="search" id="f-usearch" placeholder="Tìm theo tên hoặc email" value="${esc(filter.search || '')}" aria-label="Tìm người dùng">
+    <select id="f-ucompany" aria-label="Lọc đơn vị">${opt('','Tất cả đơn vị',filter.company || '')}${opt('FTS','FTS',filter.company)}${db.companies.map(c => opt(c.id,c.name,filter.company)).join('')}</select>
+    <select id="f-role" aria-label="Lọc vai trò">${opt('','Tất cả vai trò',filter.role || '')}${Object.entries(ROLE).map(([k,v]) => opt(k,v,filter.role)).join('')}</select>
+    <select id="f-status" aria-label="Lọc trạng thái">${opt('','Tất cả trạng thái',filter.status || '')}${opt('active','Hoạt động',filter.status)}${opt('locked','Đã khóa',filter.status)}</select></div>
+    ${list.length ? table('<th>Họ tên</th><th>Đơn vị</th><th>Vai trò</th><th>Chức danh</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th></th>',userRows(list,{showCompany:true})) : empty('Không có người dùng phù hợp.')}
+    <div class="table-foot"><span>${list.length} / ${db.users.length} tài khoản</span><span>Trang 1 / 1</span></div></section>`;
+}
+
+/* ================= Hộp thoại (Modals) ================= */
+// Form tạo mới: Báo sự cố, Đề xuất nâng cấp, hoặc Gửi đánh giá
+function create(type,project='',ticketId='') {
+  selection = {type,project,ticketId};
+  let fields;
+  if (type === 'review') {
+    const person = db.tickets.find(t => t.id === ticketId)?.employee || services[project]?.contact;
+    fields = (project ? `<div class="alert info"><span>Nhân viên hỗ trợ: ${esc(person)}${ticketId ? ' · ' + esc(ticketId) : ''}</span></div>` : '') +
+      `<div class="grid two">${['service','staff'].map((n,i) => field(i ? 'Nhân viên hỗ trợ' : 'Chất lượng dịch vụ',select(n,opt('','Chọn điểm') + [1,2,3,4,5].map(v => opt(String(v),v + '/5')).join('')),true)).join('')}</div>` +
+      field('Nhận xét','<textarea name="note" maxlength="1300" placeholder="FTS có thể cải thiện điều gì?"></textarea>');
+  } else {
+    fields = field('Tiêu đề','<input name="title" maxlength="120" required>',true) +
+      (type === 'issue' ? field('Mức ảnh hưởng',select('severity',['Ảnh hưởng một người','Ảnh hưởng nhiều người','Gián đoạn công việc'].map(l => opt(l,l)).join('')),true) : '') +
+      field(type === 'issue' ? 'Mô tả sự cố' : 'Nhu cầu và kết quả mong đợi','<textarea name="body" maxlength="1800" required></textarea>',true) +
+      (type === 'upgrade' && !isLeader() ? '<p class="note">Phương án FTS đưa ra cho đề xuất này sẽ do Leader công ty duyệt.</p>' : '');
+  }
+  show(types[type],`<form id="create-form"><div class="modal-body">${ticketId ? `<div class="info-grid"><div><span>Dự án</span>${esc(services[project].project)}</div></div>` : field('Dự án',select('project',projectOptions(project,'Chọn dự án')),true)}${fields}${formEnd(type === 'review' ? 'Gửi đánh giá' : 'Gửi yêu cầu')}`);
+}
+// Modal xem chi tiết yêu cầu, lịch sử trao đổi và xử lý theo vai trò (Admin / Leader / Member)
+function ticketDetail(t) {
+  selection = {ticketId:t.id};
+  const u = me();
+  const admin = u.role === 'admin', leader = u.role === 'leader';
+  const sender = userById(t.by);
+  const closed = closedStates.includes(t.state);
+  const reviewed = db.reviews.some(r => r.ticket === t.id);
+  const canConfirm = t.type === 'issue' && t.state === 'Chờ bạn xác nhận' && (t.by === u.id || leader);
+  const canApprove = t.type === 'upgrade' && t.state === 'Chờ bạn duyệt' && leader;
+  const leaderName = db.users.filter(x => x.company === t.company && x.role === 'leader').map(x => x.name).join(', ');
+  const events = t.events.slice().reverse().map(e => `<div class="event"><div class="event-top"><b>${esc(e.by)}</b><span>${fDT(e.date)}</span></div><p>${esc(e.note)}</p></div>`).join('');
+  const detail = `<div class="modal-body"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><h3>${esc(t.title)}</h3>${chip(t.state)}</div>
+    <div class="info-grid"><div><span>Khách hàng</span>${esc(comp(t.company).name)}</div><div><span>Dự án</span>${esc(services[t.project].project)}</div><div><span>Người gửi</span>${esc(sender?.name || '—')}</div>
+    <div><span>Ngày gửi</span>${fDT(t.date)}</div><div><span>Đầu mối FTS</span>${esc(t.employee || 'Chưa phân công')}</div><div><span>Loại</span>${typeLabel[t.type]}${t.severity ? ' · ' + esc(t.severity) : ''}</div></div>
+    <div><span class="sub" style="margin-bottom:2px">Nội dung</span><p>${esc(t.body)}</p></div>
+    <h3>Trao đổi và tiến độ</h3>${events ? `<div class="timeline">${events}</div>` : empty('Chưa có cập nhật.')}`;
+  if (admin) {
+    show(t.id,`<form id="admin-ticket-form">${detail}<div class="section-title">Xử lý của FTS</div>
+      <div class="split">${field('Trạng thái',select('state',ticketStates.map(s => opt(s,s,t.state)).join('')),true)}${field('Đầu mối FTS',select('employee',opt('','Chưa phân công',t.employee) + staff.map(s => opt(s,s,t.employee)).join(''),false))}</div>
+      ${field('Phản hồi cho khách hàng','<textarea name="note" maxlength="1500" placeholder="Nội dung hiển thị trong trao đổi của khách hàng"></textarea>')}
+      <p class="note">Chọn "Chờ bạn xác nhận" khi đã khắc phục sự cố; chọn "Chờ bạn duyệt" khi gửi phương án nâng cấp để Leader ${esc(leaderName || 'khách hàng')} duyệt.</p>${formEnd('Lưu xử lý','Đóng')}`);
+    return;
+  }
+  if (closed) {
+    const canReview = !reviewed && (t.by === u.id || leader);
+    show(t.id,detail + (reviewed ? '<p class="sub">Yêu cầu này đã được đánh giá.</p>' : '') + '</div><div class="modal-actions"><button class="btn secondary" data-close>Đóng</button>' +
+      (canReview ? `<button class="btn" data-review-ticket="${esc(t.id)}">Đánh giá lần hỗ trợ này</button>` : '') + '</div>');
+    return;
+  }
+  const decision = canConfirm ? opt('close','Đã khắc phục, đóng yêu cầu') + opt('reopen','Vẫn còn lỗi, xử lý tiếp') :
+    canApprove ? opt('approve','Duyệt phương án') + opt('revise','Đề nghị điều chỉnh') : '';
+  const waitLeader = t.state === 'Chờ bạn duyệt' && !leader ? `<div class="alert info"><span>Phương án đang chờ Leader ${esc(leaderName)} duyệt. Bạn vẫn có thể gửi trao đổi cho FTS.</span></div>` : '';
+  show(t.id,`<form id="ticket-form">${detail}${waitLeader}` +
+    (decision ? `<div class="alert"><span>${canApprove ? 'Với vai trò Leader, bạn duyệt hoặc đề nghị điều chỉnh phương án FTS đưa ra.' : 'FTS đang chờ xác nhận kết quả khắc phục.'}</span></div>` + field(canApprove ? 'Quyết định của Leader' : 'Xác nhận của bạn',select('decision',opt('','Chỉ gửi trao đổi') + decision,false)) : '') +
+    field('Tin nhắn cho FTS','<textarea name="note" maxlength="1500" placeholder="Bổ sung thông tin hoặc hỏi về tiến độ…"></textarea>') + formEnd('Gửi cập nhật'));
+}
+// Modal xem chi tiết thông báo cập nhật/bảo trì và tự động đánh dấu đã đọc
+function showNotice(n) {
+  if (!isAdmin() && !readList().includes(n.id)) { db.reads[me().id] = [...readList(),n.id]; save(); render(); }
+  show(n.kind,`<div class="modal-body"><h3>${esc(n.title)}</h3><div class="info-grid"><div><span>Ngày</span>${fDate(n.date)}</div><div><span>Dịch vụ</span>${esc(services[n.project].name)}</div><div><span>Dự án</span>${esc(services[n.project].project)}</div></div><p>${esc(n.text)}</p></div><div class="modal-actions"><button class="btn secondary" data-close>Đóng</button></div>`);
+}
+// Modal xem chi tiết khách hàng, danh sách người dùng và yêu cầu gần đây (Admin)
+function companyDetail(c) {
+  selection = {companyId:c.id};
+  const users = db.users.filter(u => u.company === c.id);
+  const t = sortByDate(db.tickets.filter(x => x.company === c.id));
+  show(c.name,`<div class="modal-body"><div class="info-grid"><div><span>Mã khách hàng</span>${esc(c.id)}</div><div><span>Khách hàng từ</span>${fDate(c.since)}</div><div><span>Trạng thái</span>${chip(c.status === 'active' ? 'Hoạt động' : 'Tạm ngưng')}</div>
+    <div><span>Dịch vụ</span>${c.services.map(s => services[s].name).join(', ')}</div><div><span>Yêu cầu đang mở</span>${t.filter(isOpen).length}</div><div><span>Đăng nhập gần nhất</span>${fDT(lastLoginOf(c.id))}</div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="section-title">Người dùng (${users.length})</div><button class="btn secondary sm" data-new-user data-for="${c.id}">Thêm người dùng</button></div>
+    <div class="card">${users.length ? table('<th>Họ tên</th><th>Vai trò</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th><th></th>',userRows(users,{showTitle:false})) : empty('Chưa có người dùng.')}</div>
+    <div class="section-title">Yêu cầu gần đây</div><div class="card">${ticketTable(t.slice(0,5),'compact')}</div></div>
+    <div class="modal-actions"><button class="btn ${c.status === 'active' ? 'danger' : 'secondary'}" data-toggle-company="${c.id}">${c.status === 'active' ? 'Tạm ngưng khách hàng' : 'Kích hoạt lại'}</button><button class="btn secondary" data-close>Đóng</button></div>`);
+}
+function companyForm() {
+  selection = {form:'company'};
+  show('Thêm khách hàng',`<form id="company-form"><div class="modal-body"><div class="split">${field('Mã khách hàng','<input name="code" maxlength="6" required placeholder="VD: HP">',true)}${field('Tên khách hàng','<input name="name" maxlength="120" required>',true)}</div>
+    ${field('Dịch vụ sử dụng',`<div class="checks">${Object.entries(services).map(([k,s]) => `<label><input type="checkbox" name="services" value="${k}"> ${s.name}</label>`).join('')}</div>`,true)}
+    <div class="section-title">Leader của khách hàng</div><div class="split">${field('Họ tên','<input name="lname" maxlength="80" required>',true)}${field('Email','<input type="email" name="lemail" maxlength="120" required>',true)}</div>
+    ${field('Chức danh','<input name="ltitle" maxlength="80">')}<p class="note">Hệ thống gửi email kích hoạt tới Leader. Bản demo đặt mật khẩu tạm ${DEMO_PW}.</p>${formEnd('Tạo khách hàng')}`);
+}
+function userForm(u = null,forCompany = '') {
+  const self = me();
+  const admin = self.role === 'admin';
+  selection = {form:'user',userId:u?.id || '',forCompany};
+  const companyField = admin && !u ? field('Đơn vị',select('company',opt('','Chọn đơn vị',forCompany) + db.companies.map(c => opt(c.id,c.name,forCompany)).join('')),true) : '';
+  const roleField = admin && u?.role !== 'admin' ? field('Vai trò',select('role',opt('leader','Leader',u?.role) + opt('member','Thành viên',u?.role || 'member')),true) :
+    `<div class="info-grid"><div><span>Vai trò</span>${ROLE[u?.role || 'member']}</div>${u ? `<div><span>Đơn vị</span>${esc(u.company ? comp(u.company).name : 'FTS')}</div>` : ''}</div>`;
+  show(u ? 'Thông tin người dùng' : (admin ? 'Thêm người dùng' : 'Thêm thành viên'),`<form id="user-form"><div class="modal-body">${companyField}
+    <div class="split">${field('Họ tên',`<input name="name" maxlength="80" required value="${esc(u?.name || '')}">`,true)}${field('Email',`<input type="email" name="email" maxlength="120" required value="${esc(u?.email || '')}"${u ? ' readonly' : ''}>`,true)}</div>
+    <div class="split">${field('Chức danh',`<input name="title" maxlength="80" value="${esc(u?.title || '')}">`)}${roleField}</div>
+    ${u ? `<div class="info-grid"><div><span>Trạng thái</span>${chip(statusLabel(u))}</div><div><span>Đăng nhập gần nhất</span>${fDT(u.lastLogin)}</div><div><span>Xác thực</span>Mật khẩu + OTP email</div></div>` :
+      `<p class="note">Người dùng nhận email kích hoạt và đăng nhập bằng mật khẩu + mã OTP gửi qua email. Bản demo đặt mật khẩu tạm ${DEMO_PW}.</p>`}
+    ${formEnd(u ? 'Lưu thay đổi' : 'Tạo tài khoản')}`);
+}
+function noticeForm() {
+  selection = {form:'notice'};
+  show('Đăng cập nhật dịch vụ',`<form id="notice-form"><div class="modal-body"><div class="split">${field('Loại',select('kind',['Phiên bản mới','Bảo trì'].map(k => opt(k,k)).join('')),true)}${field('Dịch vụ',select('project',Object.entries(services).map(([k,s]) => opt(k,s.name)).join('')),true)}</div>
+    ${field('Tiêu đề','<input name="title" maxlength="140" required>',true)}${field('Nội dung','<textarea name="text" maxlength="2000" required></textarea>',true)}
+    <p class="note">Thông báo hiển thị cho mọi khách hàng đang dùng dịch vụ đã chọn.</p>${formEnd('Đăng cập nhật')}`);
+}
+
+/* ================= Lưu dữ liệu (Form Handlers & Mutations) ================= */
+// Sinh mã yêu cầu tiếp theo (VD: SC-106, NC-107)
+function nextTicketId(code) {
+  return code + '-' + (1 + Math.max(105,...db.tickets.map(t => Number(t.id.split('-').at(-1)))));
+}
+// Lưu yêu cầu mới (sự cố/nâng cấp) hoặc đánh giá mới từ modal create-form
+function saveCreate(fd) {
+  const u = me();
+  const {type,ticketId} = selection;
+  const project = ticketId ? selection.project : fd.get('project');
+  if (!companyServices().includes(project)) return error('Chọn một dự án.');
+  if (type === 'review') {
+    const t = db.tickets.find(x => x.id === ticketId);
+    if (ticketId && db.reviews.some(r => r.ticket === ticketId)) return error('Yêu cầu này đã được đánh giá.');
+    const service = Number(fd.get('service')), staffScore = Number(fd.get('staff'));
+    if (![service,staffScore].every(v => Number.isInteger(v) && v >= 1 && v <= 5)) return error('Chọn điểm từ 1 đến 5.');
+    const r = {id:'DG-' + (201 + db.reviews.length),company:u.company,project,ticket:ticketId,employee:t?.employee || services[project].contact,service,staff:staffScore,note:fd.get('note').trim(),date:now(),by:u.id};
+    db.reviews.unshift(r);
+    if (!save()) return;
+    dialog.close(); showPage('reviews'); toast('FTS đã ghi nhận đánh giá ' + r.id + '.');
+    return;
+  }
+  const title = fd.get('title').trim(), body = fd.get('body').trim();
+  if (!title || !body) return error('Nhập tiêu đề và nội dung yêu cầu.');
+  const t = {id:nextTicketId(type === 'issue' ? 'SC' : 'NC'),company:u.company,project,type,title,body,date:now(),state:'Đã tiếp nhận',employee:'',by:u.id,events:[]};
+  if (type === 'issue') t.severity = fd.get('severity');
+  db.tickets.unshift(t);
+  if (!save()) return;
+  dialog.close(); showPage('tickets'); toast('Đã gửi yêu cầu ' + t.id + '.');
+}
+// Lưu phản hồi và quyết định của khách hàng (xác nhận đóng/mở lại sự cố, duyệt/điều chỉnh nâng cấp)
+function saveTicket(fd) {
+  const u = me();
+  const t = db.tickets.find(x => x.id === selection.ticketId);
+  const note = fd.get('note').trim();
+  const decision = fd.get('decision');
+  const rules = {
+    close:['Chờ bạn xác nhận','Đã đóng','Xác nhận đã khắc phục.',() => t.by === u.id || u.role === 'leader'],
+    reopen:['Chờ bạn xác nhận','Đang xử lý','Yêu cầu xử lý tiếp.',() => t.by === u.id || u.role === 'leader'],
+    approve:['Chờ bạn duyệt','Đã duyệt','Leader duyệt phương án nâng cấp.',() => u.role === 'leader'],
+    revise:['Chờ bạn duyệt','Đang đánh giá','Leader đề nghị điều chỉnh phương án.',() => u.role === 'leader']
+  };
+  const ch = Object.hasOwn(rules,decision) ? rules[decision] : null;
+  if (ch && !ch[3]()) return error('Bạn không có quyền thực hiện quyết định này.');
+  if (ch && t.state !== ch[0]) return error('Trạng thái đã thay đổi.');
+  if (!note && !ch) return error('Nhập tin nhắn hoặc chọn kết quả xác nhận.');
+  if (ch) t.state = ch[1];
+  t.events.push({by:u.name,side:'customer',note:[ch?.[2],note].filter(Boolean).join(' '),date:now()});
+  if (!save()) return;
+  render(); ticketDetail(t); toast('Đã lưu cập nhật ' + t.id + '.');
+}
+// Lưu cập nhật xử lý của Quản trị FTS (đổi trạng thái, phân công đầu mối, gửi phản hồi)
+function saveAdminTicket(fd) {
+  const t = db.tickets.find(x => x.id === selection.ticketId);
+  const state = fd.get('state'), emp = fd.get('employee'), note = fd.get('note').trim();
+  const parts = [];
+  if (state !== t.state) parts.push(`Chuyển trạng thái: ${t.state} → ${state}.`);
+  if (emp !== t.employee) parts.push(emp ? `Phân công đầu mối: ${emp}.` : 'Bỏ phân công đầu mối.');
+  if (!parts.length && !note) return error('Chưa có thay đổi nào để lưu.');
+  if (['Chờ bạn xác nhận','Chờ bạn duyệt','Đang xử lý'].includes(state) && !emp) return error('Phân công đầu mối FTS trước khi chuyển trạng thái này.');
+  if (state === 'Chờ bạn duyệt' && t.type !== 'upgrade') return error('Trạng thái "Chờ bạn duyệt" chỉ dùng cho đề xuất nâng cấp.');
+  if (state === 'Chờ bạn xác nhận' && t.type !== 'issue') return error('Trạng thái "Chờ bạn xác nhận" chỉ dùng cho sự cố.');
+  t.state = state; t.employee = emp;
+  t.events.push({by:'FTS · ' + (emp || me().name),side:'fts',note:[...parts,note].join(' '),date:now()});
+  if (!save()) return;
+  render(); ticketDetail(t); toast('Đã lưu xử lý ' + t.id + '.');
+}
+// Tạo mới khách hàng và tài khoản Leader đầu tiên cho khách hàng đó
+function saveCompany(fd) {
+  const id = String(fd.get('code')).trim().toUpperCase();
+  const svc = fd.getAll('services');
+  const lemail = String(fd.get('lemail')).trim().toLowerCase();
+  if (!/^[A-Z0-9]{2,6}$/.test(id)) return error('Mã khách hàng gồm 2–6 chữ cái hoặc số.');
+  if (comp(id)) return error('Mã khách hàng đã tồn tại.');
+  if (!svc.length) return error('Chọn ít nhất một dịch vụ.');
+  if (db.users.some(u => u.email.toLowerCase() === lemail)) return error('Email Leader đã có tài khoản.');
+  db.companies.push({id,name:fd.get('name').trim(),services:svc,status:'active',since:now()});
+  db.users.push({id:'U' + String(db.users.length + 1).padStart(2,'0') + Date.now().toString(36).slice(-3),name:fd.get('lname').trim(),email:lemail,password:DEMO_PW,role:'leader',company:id,title:fd.get('ltitle').trim(),status:'active',lastLogin:'',failed:0,lockUntil:0});
+  if (!save()) return;
+  dialog.close(); showPage('customers'); toast('Đã tạo khách hàng ' + id + ' và tài khoản Leader.');
+}
+// Tạo mới hoặc cập nhật thông tin người dùng (phân quyền Admin vs Leader)
+function saveUser(fd) {
+  const self = me();
+  const admin = self.role === 'admin';
+  const existing = selection.userId ? userById(selection.userId) : null;
+  const name = String(fd.get('name')).trim(), title = String(fd.get('title') || '').trim();
+  if (!name) return error('Nhập họ tên.');
+  if (existing) {
+    if (!admin && (existing.company !== self.company || existing.role !== 'member')) return error('Bạn không có quyền sửa tài khoản này.');
+    existing.name = name; existing.title = title;
+    if (admin && fd.get('role') && existing.role !== 'admin') existing.role = fd.get('role');
+  } else {
+    const email = String(fd.get('email')).trim().toLowerCase();
+    const company = admin ? fd.get('company') : self.company;
+    if (!comp(company)) return error('Chọn đơn vị.');
+    if (db.users.some(u => u.email.toLowerCase() === email)) return error('Email đã có tài khoản.');
+    const role = admin ? fd.get('role') : 'member';
+    db.users.push({id:'U' + Date.now().toString(36),name,email,password:DEMO_PW,role,company,title,status:'active',lastLogin:'',failed:0,lockUntil:0});
+  }
+  if (!save()) return;
+  const back = selection.forCompany;
+  dialog.close(); render();
+  if (back && admin) companyDetail(comp(back));
+  toast(existing ? 'Đã lưu thông tin người dùng.' : 'Đã tạo tài khoản và gửi email kích hoạt.');
+}
+// Khóa hoặc mở khóa tài khoản người dùng (kèm cảnh báo nếu khóa Leader duy nhất)
+function toggleUser(id) {
+  const self = me(), u = userById(id);
+  if (!u || u.id === self.id) return;
+  if (self.role === 'leader' && (u.company !== self.company || u.role !== 'member')) return toast('Leader chỉ khóa được tài khoản Thành viên.');
+  if (u.status === 'active' && u.role === 'leader' && db.users.filter(x => x.company === u.company && x.role === 'leader' && x.status === 'active').length === 1)
+    if (!confirm('Đây là Leader duy nhất của khách hàng. Vẫn khóa tài khoản?')) return;
+  u.status = u.status === 'locked' ? 'active' : 'locked';
+  u.lockUntil = 0; u.failed = 0;
+  save();
+  toast((u.status === 'locked' ? 'Đã khóa ' : 'Đã mở khóa ') + u.name + '.');
+  const open = dialog.open && selection.companyId;
+  render();
+  if (open) companyDetail(comp(selection.companyId));
+}
+// Đăng thông báo phiên bản mới hoặc lịch bảo trì
+function saveNotice(fd) {
+  const n = {id:'UP-' + String(db.notices.length + 1).padStart(3,'0') + Date.now().toString(36).slice(-2),kind:fd.get('kind'),project:fd.get('project'),date:now().slice(0,10),title:fd.get('title').trim(),text:fd.get('text').trim()};
+  if (!n.title || !n.text) return error('Nhập tiêu đề và nội dung.');
+  db.notices.unshift(n);
+  if (!save()) return;
+  dialog.close(); render(); toast('Đã đăng cập nhật tới khách hàng dùng ' + services[n.project].name + '.');
+}
+
+/* ================= Xử lý sự kiện toàn cục (Event Delegation) ================= */
+// Bắt sự kiện click cho tất cả nút điều hướng, mở modal, đóng mở menu, khóa/mở khóa...
+document.addEventListener('click',e => {
+  touch();
+  const fill = e.target.closest('[data-fill]');
+  if (fill) { root.querySelector('[name=email]').value = fill.dataset.fill; root.querySelector('[name=password]').value = DEMO_PW; root.querySelector('#login-form .btn').focus(); return; }
+  if (e.target.closest('[data-close-nav]')) return root.querySelector('#app').classList.remove('nav-open');
+  const menu = root.querySelector('#user-menu');
+  if (menu && !e.target.closest('.user-wrap')) { menu.hidden = true; root.querySelector('#user-btn')?.setAttribute('aria-expanded','false'); }
+  const b = e.target.closest('button');
+  if (!b) return;
+  const d = b.dataset;
+  switch (b.id) {
+    case 'pw-toggle': { const i = b.previousElementSibling; i.type = i.type === 'password' ? 'text' : 'password'; b.textContent = i.type === 'password' ? 'Hiện' : 'Ẩn'; return; }
+    case 'forgot': authMsg = {text:'Liên hệ Leader công ty hoặc quản trị FTS (admin@fts.vn) để được cấp lại mật khẩu.',type:'info'}; return renderLogin();
+    case 'otp-back': pending = null; authStep = 'login'; authMsg = null; return renderLogin();
+    case 'otp-resend': if (Date.now() >= pending.resendAt) { sendOtp(userById(pending.userId)); authMsg = {text:'Đã gửi mã mới. Mã cũ không còn hiệu lực.',type:'info'}; renderLogin(); } return;
+    case 'mail-close': b.closest('.mailbox').hidden = true; return;
+    case 'menu-toggle': return root.querySelector('#app').classList.toggle('nav-open');
+    case 'user-btn': menu.hidden = !menu.hidden; b.setAttribute('aria-expanded',String(!menu.hidden)); return;
+    case 'logout': return logout();
+    case 'new-company': return companyForm();
+    case 'new-notice': return noticeForm();
+  }
+  if (d.page) return showPage(d.page);
+  if (d.goto) return showPage(d.goto,{state:d.state || '',unassigned:!!d.unassigned});
+  if (d.create) return create(d.create,d.project);
+  if (d.ticket) return ticketDetail(db.tickets.find(t => t.id === d.ticket));
+  if (d.notice) return showNotice(db.notices.find(n => n.id === d.notice));
+  if (d.company) return companyDetail(comp(d.company));
+  if (d.user) return userForm(userById(d.user),dialog.open ? selection.companyId : '');
+  if ('newUser' in d) return userForm(null,d.for || '');
+  if (d.toggleUser) return toggleUser(d.toggleUser);
+  if (d.toggleCompany) {
+    const c = comp(d.toggleCompany);
+    if (c.status === 'active' && !confirm(`Tạm ngưng ${c.name}? Người dùng của khách hàng sẽ không đăng nhập được.`)) return;
+    c.status = c.status === 'active' ? 'suspended' : 'active';
+    save(); render(); companyDetail(c); toast(c.status === 'active' ? 'Đã kích hoạt lại khách hàng.' : 'Đã tạm ngưng khách hàng.');
+    return;
+  }
+  if (d.reviewTicket) { const t = db.tickets.find(x => x.id === d.reviewTicket); return create('review',t.project,t.id); }
+  if ('close' in d) dialog.close();
+});
+// Xử lý nhập từng ô OTP (tự nhảy sang ô kế tiếp) và tìm kiếm trực tiếp trên bảng
+document.addEventListener('input',e => {
+  touch();
+  const el = e.target;
+  if (el.dataset.otp !== undefined) {
+    el.value = el.value.replace(/\D/g,'').slice(-1);
+    if (el.value) root.querySelector(`[data-otp="${+el.dataset.otp + 1}"]`)?.focus();
+    const all = [...root.querySelectorAll('[data-otp]')].map(i => i.value).join('');
+    if (all.length === 6) submitOtp();
+    return;
+  }
+  const map = {'f-search':'search','f-cosearch':'search','f-usearch':'search'};
+  if (map[el.id]) {
+    filter.search = el.value;
+    if (el.id === 'f-search') root.querySelector('#tickets').innerHTML = ticketsBody();
+    else { const pos = el.selectionStart; render(); const n = root.querySelector('#' + el.id); n.focus(); n.setSelectionRange(pos,pos); }
+  }
+});
+// Hỗ trợ dán (paste) trực tiếp mã OTP 6 chữ số vào các ô nhập
+document.addEventListener('paste',e => {
+  const el = e.target;
+  if (el.dataset?.otp === undefined) return;
+  const digits = (e.clipboardData.getData('text') || '').replace(/\D/g,'').slice(0,6);
+  if (!digits) return;
+  e.preventDefault();
+  const boxes = [...root.querySelectorAll('[data-otp]')];
+  digits.split('').forEach((c,i) => { if (boxes[i]) boxes[i].value = c; });
+  boxes[Math.min(digits.length,5)].focus();
+  if (digits.length === 6) submitOtp();
+});
+// Hỗ trợ phím Backspace quay lại ô OTP trước, Enter tìm kiếm nhanh, Esc đóng menu tài khoản
+document.addEventListener('keydown',e => {
+  const el = e.target;
+  if (el.dataset?.otp !== undefined && e.key === 'Backspace' && !el.value) root.querySelector(`[data-otp="${+el.dataset.otp - 1}"]`)?.focus();
+  if (el.id === 'global-search' && e.key === 'Enter') { const v = el.value; el.value = ''; showPage('tickets',{search:v}); root.querySelector('#f-search')?.focus(); }
+  if (e.key === 'Escape') { const m = root.querySelector('#user-menu'); if (m) m.hidden = true; }
+});
+// Xử lý thay đổi bộ lọc (select/checkbox) và giữ lại điểm đánh giá khi đổi dự án
+document.addEventListener('change',e => {
+  const {id,value,checked,name,form} = e.target;
+  const map = {'f-company':'company','f-project':'project','f-state':'state','f-event':'event','f-logco':'company','f-ucompany':'company','f-role':'role','f-status':'status'};
+  if (id === 'f-unassigned') { filter.unassigned = checked; root.querySelector('#tickets').innerHTML = ticketsBody(); return; }
+  if (map[id]) {
+    filter[map[id]] = value;
+    if (['f-company','f-project','f-state'].includes(id)) root.querySelector('#tickets').innerHTML = ticketsBody();
+    else render();
+    return;
+  }
+  if (name === 'project' && form?.id === 'create-form' && selection.type === 'review') {
+    const vals = new FormData(form);
+    create('review',value);
+    const inputs = modal.querySelector('form').elements;
+    for (const k of ['service','staff','note']) inputs.namedItem(k).value = vals.get(k);
+  }
+});
+// Điều phối submit cho tất cả các form trong ứng dụng
+document.addEventListener('submit',e => {
+  const f = e.target;
+  const fid = f.getAttribute('id');
+  const handlers = {'login-form':submitLogin,'otp-form':submitOtp,'create-form':saveCreate,'ticket-form':saveTicket,'admin-ticket-form':saveAdminTicket,
+    'company-form':saveCompany,'user-form':saveUser,'notice-form':saveNotice};
+  if (!handlers[fid]) return;
+  e.preventDefault();
+  touch();
+  if (fid !== 'login-form' && fid !== 'otp-form' && !me()) return logout('Phiên làm việc đã kết thúc.');
+  handlers[fid](new FormData(f));
+});
+// Đồng bộ trạng thái đăng xuất giữa nhiều tab trình duyệt thông qua sự kiện storage
+window.addEventListener('storage',e => { if (e.key === SESSION && !e.newValue && session) { session = null; authStep = 'login'; authMsg = {text:'Bạn đã đăng xuất ở một thẻ khác.',type:'info'}; renderLogin(); } });
+
+/* ================= Khởi động ứng dụng ================= */
+// Nếu phiên đăng nhập còn hợp lệ thì vào thẳng giao diện chính, ngược lại hiển thị màn hình đăng nhập
+if (session && me()) { session.last = Date.now(); storeSession(); renderShell(); }
+else { session = null; renderLogin(); }
+
+</script>
+</body>
+</html>

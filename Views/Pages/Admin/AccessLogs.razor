@@ -1,0 +1,46 @@
+@page "/logs"
+@attribute [Authorize(Roles = "Admin,Leader")]
+@inherits PortalPage
+
+@if (View is { } view)
+{
+    var admin = view.Me.Role == PortalRole.Admin;
+    var title = admin ? "Nhật ký đăng nhập" : "Nhật ký truy cập";
+    <PageTitle>@title · FTS Care Portal</PageTitle>
+    <header class="portal-heading">
+        <div><h1>@title</h1><p>@(admin ? "Hoạt động đăng nhập, xác thực OTP và đăng xuất." : "Hoạt động đăng nhập trong công ty.")</p></div>
+    </header>
+    <section class="portal-card">
+        <div class="portal-filters">
+            <select class="form-select" aria-label="Sự kiện" @bind="action">
+                <option value="">Tất cả sự kiện</option>
+                @foreach (var value in view.Logs.Select(l => l.Event).Distinct()) { <option value="@value">@value</option> }
+            </select>
+            @if (admin)
+            {
+                <select class="form-select" aria-label="Đơn vị" @bind="company">
+                    <option value="">Tất cả đơn vị</option>
+                    <option value="FTS">FTS</option>
+                    @foreach (var customer in view.Customers) { <option value="@customer.Code">@customer.Name</option> }
+                </select>
+            }
+        </div>
+        <RadzenDataGrid Data="Filtered(view)" TItem="AccessLog" AllowPaging="true" PageSize="15" EmptyText="Chưa có nhật ký.">
+            <Columns>
+                <RadzenDataGridColumn TItem="AccessLog" Title="Thời gian"><Template Context="row">@row.Date.LocalDate()</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="AccessLog" Property="Email" Title="Email" />
+                @if (admin)
+                {
+                    <RadzenDataGridColumn TItem="AccessLog" Title="Đơn vị"><Template Context="row">@(row.Company is null ? "FTS" : Company(row.Company))</Template></RadzenDataGridColumn>
+                }
+                <RadzenDataGridColumn TItem="AccessLog" Property="Event" Title="Sự kiện" />
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+}
+
+@code {
+    private string action = "", company = "";
+    private IEnumerable<AccessLog> Filtered(PortalView view) => view.Logs.Where(l =>
+        (action == "" || l.Event == action) && (company == "" || (l.Company ?? "FTS") == company));
+}

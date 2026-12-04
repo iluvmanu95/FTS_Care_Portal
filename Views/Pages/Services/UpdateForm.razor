@@ -1,0 +1,37 @@
+@inherits PortalDialog
+
+@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
+<form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
+    <div class="form-split">
+        <label>Loại cập nhật
+            <select class="form-select" @bind="kind" required>
+                <option value="">Chọn loại</option>
+                @foreach (var value in PortalService.NoticeKinds) { <option value="@value">@value</option> }
+            </select>
+        </label>
+        <label>Dịch vụ
+            <select class="form-select" @bind="project" required>
+                <option value="">Chọn dịch vụ</option>
+                @foreach (var service in services) { <option value="@service.Code">@service.Name</option> }
+            </select>
+        </label>
+    </div>
+    <label>Tiêu đề <input class="form-control" @bind="title" maxlength="140" required /></label>
+    <label>Nội dung <textarea class="form-control" @bind="body" maxlength="2000" rows="4" required></textarea></label>
+    <div class="portal-actions">
+        <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
+        <RadzenButton Text="Đăng cập nhật" ButtonType="ButtonType.Submit" Disabled="Busy" />
+    </div>
+</form>
+
+@code {
+    private string kind = "", project = "", title = "", body = "";
+    private ServiceCatalogItem[] services = [];
+    protected override async Task OnInitializedAsync() => services = (await Portal.View())?.Services ?? [];
+
+    private Task Save() => Submit(async () =>
+    {
+        await Portal.PublishNotice(project, kind, title, body);
+        return "Đã đăng cập nhật dịch vụ.";
+    });
+}

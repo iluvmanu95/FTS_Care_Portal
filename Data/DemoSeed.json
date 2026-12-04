@@ -1,0 +1,336 @@
+{
+  "companies": [
+    {
+      "id": "MA",
+      "name": "Công ty Minh An",
+      "services": [
+        "HRM",
+        "AMS"
+      ],
+      "status": "active",
+      "since": "2025-03-01"
+    },
+    {
+      "id": "TL",
+      "name": "Công ty Thành Long",
+      "services": [
+        "HRM"
+      ],
+      "status": "active",
+      "since": "2025-08-15"
+    },
+    {
+      "id": "PH",
+      "name": "Công ty Phú Hưng",
+      "services": [
+        "AMS"
+      ],
+      "status": "active",
+      "since": "2026-02-10"
+    }
+  ],
+  "users": [
+    {
+      "id": "U01",
+      "name": "Quản trị FTS",
+      "email": "admin@fts.vn",
+      "role": "admin",
+      "company": "",
+      "title": "Quản trị hệ thống",
+      "status": "active",
+      "lastLogin": "2026-12-02T08:05:00+07:00"
+    },
+    {
+      "id": "U02",
+      "name": "Phạm Thu Trang",
+      "email": "trang.pham@minhan.vn",
+      "role": "leader",
+      "company": "MA",
+      "title": "Trưởng phòng Nhân sự",
+      "status": "active",
+      "lastLogin": "2026-12-02T08:40:00+07:00"
+    },
+    {
+      "id": "U03",
+      "name": "Đỗ Văn Hùng",
+      "email": "hung.do@minhan.vn",
+      "role": "member",
+      "company": "MA",
+      "title": "Chuyên viên tài sản",
+      "status": "active",
+      "lastLogin": "2026-12-01T16:20:00+07:00"
+    },
+    {
+      "id": "U04",
+      "name": "Vũ Hoàng Nam",
+      "email": "nam.vu@thanhlong.vn",
+      "role": "leader",
+      "company": "TL",
+      "title": "Kế toán trưởng",
+      "status": "active",
+      "lastLogin": "2026-11-28T09:10:00+07:00"
+    },
+    {
+      "id": "U05",
+      "name": "Ngô Bích Ngọc",
+      "email": "ngoc.ngo@thanhlong.vn",
+      "role": "member",
+      "company": "TL",
+      "title": "Chuyên viên C&B",
+      "status": "active",
+      "lastLogin": "2026-12-02T07:55:00+07:00"
+    },
+    {
+      "id": "U06",
+      "name": "Trịnh Minh Đức",
+      "email": "duc.trinh@phuhung.vn",
+      "role": "leader",
+      "company": "PH",
+      "title": "Trưởng phòng Hành chính",
+      "status": "active",
+      "lastLogin": "2026-11-20T14:00:00+07:00"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "SC-104",
+      "company": "MA",
+      "project": "HRM",
+      "type": "issue",
+      "title": "Không đồng bộ dữ liệu chấm công",
+      "body": "Dữ liệu ca đêm chưa hiển thị trong báo cáo tổng hợp.",
+      "date": "2026-12-02T08:45:00+07:00",
+      "state": "Đang xử lý",
+      "employee": "Nguyễn Minh Anh",
+      "severity": "Ảnh hưởng nhiều người",
+      "by": "U02",
+      "events": [
+        {
+          "by": "FTS · Nguyễn Minh Anh",
+          "side": "fts",
+          "note": "Đội hỗ trợ đang kiểm tra dữ liệu đồng bộ từ máy chấm công.",
+          "date": "2026-12-02T09:30:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "NC-101",
+      "company": "MA",
+      "project": "HRM",
+      "type": "upgrade",
+      "title": "Báo cáo tăng ca theo phòng ban",
+      "body": "Cần báo cáo tổng giờ tăng ca theo từng phòng ban, xuất Excel hằng tháng.",
+      "date": "2026-11-27T10:00:00+07:00",
+      "state": "Chờ bạn duyệt",
+      "employee": "Nguyễn Minh Anh",
+      "by": "U03",
+      "events": [
+        {
+          "by": "FTS · Nguyễn Minh Anh",
+          "side": "fts",
+          "note": "Phương án: thêm báo cáo tăng ca theo phòng ban trong phân hệ Chấm công, triển khai 10 ngày làm việc, không phát sinh phí. Đề nghị Leader duyệt.",
+          "date": "2026-12-01T15:00:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "NC-100",
+      "company": "MA",
+      "project": "AMS",
+      "type": "upgrade",
+      "title": "Thêm cảnh báo lịch bảo dưỡng",
+      "body": "Nhắc người phụ trách trước hạn bảo dưỡng 7 ngày.",
+      "date": "2026-11-30T09:00:00+07:00",
+      "state": "Đã lên kế hoạch",
+      "employee": "Lê Thu Hà",
+      "by": "U03",
+      "events": [
+        {
+          "by": "FTS · Lê Thu Hà",
+          "side": "fts",
+          "note": "Yêu cầu đã được đưa vào kế hoạch cải tiến.",
+          "date": "2026-12-01T09:00:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "SC-098",
+      "company": "MA",
+      "project": "AMS",
+      "type": "issue",
+      "title": "Lỗi tải biên bản bàn giao",
+      "body": "Không tải được một số biên bản bàn giao cũ.",
+      "date": "2026-11-29T14:00:00+07:00",
+      "state": "Chờ bạn xác nhận",
+      "employee": "Lê Thu Hà",
+      "severity": "Ảnh hưởng một người",
+      "by": "U03",
+      "events": [
+        {
+          "by": "FTS · Lê Thu Hà",
+          "side": "fts",
+          "note": "FTS đã cập nhật hồ sơ. Vui lòng thử tải lại biên bản và xác nhận kết quả.",
+          "date": "2026-12-02T10:00:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "SC-105",
+      "company": "TL",
+      "project": "HRM",
+      "type": "issue",
+      "title": "Bảng lương tháng 11 tính sai phụ cấp",
+      "body": "Phụ cấp ăn ca của nhân viên ca 3 bị tính 2 lần.",
+      "date": "2026-12-02T08:10:00+07:00",
+      "state": "Đã tiếp nhận",
+      "employee": "",
+      "severity": "Gián đoạn công việc",
+      "by": "U05",
+      "events": []
+    },
+    {
+      "id": "SC-097",
+      "company": "TL",
+      "project": "HRM",
+      "type": "issue",
+      "title": "Không đăng nhập được ứng dụng di động",
+      "body": "Nhân viên báo lỗi phiên đăng nhập trên Android.",
+      "date": "2026-11-25T08:00:00+07:00",
+      "state": "Đã đóng",
+      "employee": "Trần Quốc Bảo",
+      "severity": "Ảnh hưởng nhiều người",
+      "by": "U04",
+      "events": [
+        {
+          "by": "FTS · Trần Quốc Bảo",
+          "side": "fts",
+          "note": "Đã phát hành bản vá 2026.11.3.",
+          "date": "2026-11-26T11:00:00+07:00"
+        },
+        {
+          "by": "Vũ Hoàng Nam",
+          "side": "customer",
+          "note": "Xác nhận đã khắc phục.",
+          "date": "2026-11-26T15:00:00+07:00"
+        }
+      ]
+    },
+    {
+      "id": "SC-103",
+      "company": "PH",
+      "project": "AMS",
+      "type": "issue",
+      "title": "Sai khấu hao công cụ dụng cụ",
+      "body": "Kỳ phân bổ tháng 11 lệch so với bảng tính.",
+      "date": "2026-11-28T13:30:00+07:00",
+      "state": "Đang xử lý",
+      "employee": "Lê Thu Hà",
+      "severity": "Ảnh hưởng một người",
+      "by": "U06",
+      "events": [
+        {
+          "by": "FTS · Lê Thu Hà",
+          "side": "fts",
+          "note": "Đang đối chiếu công thức phân bổ.",
+          "date": "2026-11-29T09:00:00+07:00"
+        }
+      ]
+    }
+  ],
+  "reviews": [
+    {
+      "id": "DG-201",
+      "company": "TL",
+      "project": "HRM",
+      "ticket": "SC-097",
+      "employee": "Trần Quốc Bảo",
+      "service": 4,
+      "staff": 5,
+      "note": "Xử lý nhanh, hướng dẫn rõ ràng.",
+      "date": "2026-11-26T16:00:00+07:00",
+      "by": "U04"
+    }
+  ],
+  "notices": [
+    {
+      "id": "UP-001",
+      "kind": "Phiên bản mới",
+      "project": "HRM",
+      "date": "2026-12-02",
+      "title": "FTSHRM 2026.12 cải thiện báo cáo chấm công",
+      "text": "Bổ sung bộ lọc theo ca và cải thiện hiển thị dữ liệu kỳ công. Kiểm tra lại báo cáo tổng hợp sau khi cập nhật."
+    },
+    {
+      "id": "UP-002",
+      "kind": "Bảo trì",
+      "project": "AMS",
+      "date": "2026-12-01",
+      "title": "Lịch bảo trì FT.eAMS ngày 06/12",
+      "text": "Dự kiến 21:00–22:00 giờ Việt Nam. Việc tải tệp hồ sơ tài sản có thể gián đoạn trong khoảng thời gian này."
+    }
+  ],
+  "reads": {},
+  "logs": [
+    {
+      "at": "2026-12-02T08:40:00+07:00",
+      "user": "U02",
+      "email": "trang.pham@minhan.vn",
+      "company": "MA",
+      "event": "Đăng nhập thành công",
+      "detail": "Xác thực OTP email"
+    },
+    {
+      "at": "2026-12-02T08:05:00+07:00",
+      "user": "U01",
+      "email": "admin@fts.vn",
+      "company": "",
+      "event": "Đăng nhập thành công",
+      "detail": "Xác thực OTP email"
+    },
+    {
+      "at": "2026-12-02T07:55:00+07:00",
+      "user": "U05",
+      "email": "ngoc.ngo@thanhlong.vn",
+      "company": "TL",
+      "event": "Đăng nhập thành công",
+      "detail": "Xác thực OTP email"
+    },
+    {
+      "at": "2026-12-02T07:53:00+07:00",
+      "user": "U05",
+      "email": "ngoc.ngo@thanhlong.vn",
+      "company": "TL",
+      "event": "Sai OTP",
+      "detail": "Còn 4 lần nhập"
+    },
+    {
+      "at": "2026-12-01T17:30:00+07:00",
+      "user": "U03",
+      "email": "hung.do@minhan.vn",
+      "company": "MA",
+      "event": "Đăng xuất",
+      "detail": ""
+    }
+  ],
+  "services": {
+    "HRM": {
+      "name": "FTSHRM",
+      "project": "Triển khai FTSHRM",
+      "description": "Hồ sơ nhân sự, chấm công và tính lương.",
+      "contact": "Nguyễn Minh Anh",
+      "version": "2026.12"
+    },
+    "AMS": {
+      "name": "FT.eAMS",
+      "project": "Quản lý tài sản FT.eAMS",
+      "description": "Hồ sơ tài sản, công cụ dụng cụ và bảo dưỡng.",
+      "contact": "Lê Thu Hà",
+      "version": "2026.11"
+    }
+  },
+  "staff": [
+    "Nguyễn Minh Anh",
+    "Lê Thu Hà",
+    "Trần Quốc Bảo"
+  ]
+}

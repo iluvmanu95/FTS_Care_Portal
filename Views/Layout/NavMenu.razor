@@ -1,0 +1,42 @@
+<nav class="portal-nav" aria-label="Menu">
+    <small>@(Role == PortalRole.Admin ? "Giám sát" : "Hỗ trợ")</small>
+    <NavLink href="" Match="NavLinkMatch.All">Tổng quan</NavLink>
+    @if (Role == PortalRole.Admin)
+    {
+        <NavLink href="customers">Khách hàng</NavLink>
+    }
+    <NavLink href="tickets">
+        @(Role switch { PortalRole.Leader => "Yêu cầu của công ty", PortalRole.Member => "Yêu cầu của tôi", _ => "Yêu cầu hỗ trợ" })
+        @if (OpenTickets > 0) { <span class="portal-count" aria-label="@($"{OpenTickets} yêu cầu đang mở")">@OpenTickets</span> }
+    </NavLink>
+    @if (Role == PortalRole.Admin)
+    {
+        <small>Quản trị</small>
+        <NavLink href="users">Người dùng</NavLink>
+    }
+    <NavLink href="reviews">Đánh giá</NavLink>
+    @if (Role != PortalRole.Admin)
+    {
+        <small>Dịch vụ</small>
+        <NavLink href="services">@(Role == PortalRole.Leader ? "Dịch vụ của công ty" : "Dịch vụ của tôi")</NavLink>
+    }
+    <NavLink href="updates">
+        Cập nhật dịch vụ
+        @if (Unread > 0) { <span class="portal-count" aria-label="@($"{Unread} chưa đọc")">@Unread</span> }
+    </NavLink>
+    @if (Role == PortalRole.Leader)
+    {
+        <small>Quản lý công ty</small>
+        <NavLink href="members">Thành viên</NavLink>
+    }
+    @if (Role != PortalRole.Member)
+    {
+        <NavLink href="logs">@(Role == PortalRole.Admin ? "Nhật ký đăng nhập" : "Nhật ký truy cập")</NavLink>
+    }
+</nav>
+
+@code {
+    [Parameter] public PortalRole Role { get; set; }
+    [Parameter] public int OpenTickets { get; set; }
+    [Parameter] public int Unread { get; set; }
+}

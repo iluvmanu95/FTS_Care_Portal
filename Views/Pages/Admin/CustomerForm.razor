@@ -1,0 +1,52 @@
+@inherits PortalDialog
+
+@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
+<form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
+    <div class="form-split">
+        <label>Mã khách hàng <input class="form-control" @bind="code" minlength="2" maxlength="6" required /></label>
+        <label>Tên khách hàng <input class="form-control" @bind="company" maxlength="120" required /></label>
+    </div>
+    <fieldset>
+        <legend>Dịch vụ sử dụng</legend>
+        @foreach (var service in services)
+        {
+            <label class="inline-check me-3">
+                <input type="checkbox" checked="@selected.Contains(service.Code)" @onchange="e => Select(service.Code, (bool)e.Value!)" />
+                @service.Name
+            </label>
+        }
+    </fieldset>
+    <h4>Leader của khách hàng</h4>
+    <div class="form-split">
+        <label>Họ tên <input class="form-control" @bind="name" maxlength="80" required /></label>
+        <label>Email <input class="form-control" type="email" @bind="email" maxlength="120" required /></label>
+    </div>
+    <label>Chức danh <input class="form-control" @bind="title" maxlength="80" /></label>
+    <div class="portal-actions">
+        <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
+        <RadzenButton Text="Tạo khách hàng" ButtonType="ButtonType.Submit" Disabled="Busy" />
+    </div>
+</form>
+
+@code {
+    private string code = "", company = "", name = "", email = "", title = "";
+    private readonly HashSet<string> selected = [];
+    private ServiceCatalogItem[] services = [];
+
+    protected override async Task OnInitializedAsync() => services = (await Portal.View())?.Services ?? [];
+
+    private void Select(string id, bool check)
+    {
+        if (check)
+            selected.Add(id);
+        else
+            selected.Remove(id);
+    }
+
+    private Task Save() => Submit(async () =>
+    {
+        var sent = await Portal.CreateCustomer(code, company, selected.ToArray(), name, email, title, Navigation.BaseUri.TrimEnd('/'));
+        return sent ? "Đã tạo khách hàng và gửi email kích hoạt cho Leader." :
+            "Đã tạo khách hàng. Gửi lại link kích hoạt trong màn Người dùng sau khi kiểm tra SMTP.";
+    });
+}

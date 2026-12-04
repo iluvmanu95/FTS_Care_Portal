@@ -1,0 +1,28 @@
+@inherits PortalDialog
+
+@if (notice is not null)
+{
+    <h3>@notice.Title</h3>
+    <p>@notice.Date.LocalDate() · @project</p>
+    <p class="preserve-lines">@notice.Text</p>
+}
+@if (error is not null) { <p class="text-danger" role="alert">@error</p> }
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+    private ServiceNotice? notice;
+    private string? project, error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            notice = await Portal.ReadNotice(Id);
+            project = (await Portal.View())?.Services.FirstOrDefault(s => s.Code == notice.Project)?.Project;
+        }
+        catch (PortalException failure)
+        {
+            error = failure.Message;
+        }
+    }
+}

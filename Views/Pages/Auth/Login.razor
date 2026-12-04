@@ -1,0 +1,116 @@
+@page "/login"
+@attribute [ExcludeFromInteractiveRouting]
+@layout AuthLayout
+@inject IHostEnvironment Environment
+@inject PortalService Portal
+@inject NavigationManager Navigation
+
+<PageTitle>Đăng nhập · FTS Care Portal</PageTitle>
+
+<section class="portal-card auth-card">
+    <header class="card-title">
+        <div>
+            <h2>@(Step == "otp" ? "Xác thực 2 lớp" : "Đăng nhập")</h2>
+            <p>@(Step == "otp" ? "Nhập mã OTP gửi qua email" : "Dành cho khách hàng và quản trị FTS")</p>
+        </div>
+    </header>
+    @if (Step == "otp")
+    {
+        <form method="post" action="/auth/verify" class="auth-card-body">
+            <AntiforgeryToken />
+            <div class="auth-steps"><span>1. Tài khoản</span><span class="on" aria-current="step">2. Mã OTP</span></div>
+            <p>Nhập mã gồm 6 chữ số đã gửi tới email của bạn. Mã chỉ dùng một lần và có hiệu lực 5 phút.</p>
+            @if (!string.IsNullOrWhiteSpace(Error)) { <div class="alert alert-danger" role="alert">@Error</div> }
+            @if (Sent) { <div class="alert alert-success" role="status">Đã gửi mã mới.</div> }
+            <portal-otp class="otp-digits" role="group" aria-label="Mã OTP">
+                @for (var digit = 1; digit <= 6; digit++)
+                {
+                    <input name="@($"digit{digit}")" inputmode="numeric"
+                           autocomplete="@(digit == 1 ? "one-time-code" : "off")"
+                           pattern="[0-9]" maxlength="6" aria-label="@($"Chữ số {digit}")" autofocus="@(digit == 1)" required />
+                }
+            </portal-otp>
+            <button type="submit" class="btn btn-primary auth-submit">Xác nhận</button>
+        </form>
+        <div class="auth-actions">
+            <a href="/login" data-enhance-nav="false">Đổi tài khoản</a>
+            @if (Environment.IsDevelopment())
+            {
+                <a href="http://127.0.0.1:8025/" target="_blank" rel="noopener noreferrer">Mở hộp thư Mailpit</a>
+            }
+            <form method="post" action="/auth/resend">
+                <AntiforgeryToken />
+                <button type="submit" class="portal-link">Gửi lại mã</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <form id="portal-login-form" method="post" action="/auth/login" class="auth-card-body">
+            <AntiforgeryToken />
+            <div class="auth-steps"><span class="on" aria-current="step">1. Tài khoản</span><span>2. Mã OTP</span></div>
+            @if (!string.IsNullOrWhiteSpace(Error)) { <div class="alert alert-danger" role="alert">@Error</div> }
+            @if (Activated) { <div class="alert alert-success" role="status">Đã kích hoạt tài khoản. Bạn có thể đăng nhập.</div> }
+            <label class="auth-field">
+                <span>Email <span class="auth-required">*</span></span>
+                <input class="form-control" name="email" type="email" autocomplete="username" maxlength="120" autofocus required />
+            </label>
+            <div class="auth-field">
+                <label for="login-password">Mật khẩu <span class="auth-required">*</span></label>
+                <span class="password-field">
+                    <input id="login-password" class="form-control" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+                    <button type="button" class="portal-link" data-toggle-password aria-label="Hiện mật khẩu" aria-controls="login-password">Hiện</button>
+                </span>
+            </div>
+            <button type="submit" class="btn btn-primary auth-submit">Tiếp tục</button>
+            <small>Sau bước này, hệ thống gửi mã OTP tới email của bạn.</small>
+            <details class="auth-help">
+                <summary>Quên mật khẩu?</summary>
+                <p>Liên hệ Leader công ty hoặc quản trị FTS để được cấp lại mật khẩu.</p>
+            </details>
+        </form>
+    }
+</section>
+@if (Step != "otp" && Environment.IsDevelopment())
+{
+    <section class="portal-card demo-accounts">
+        <header class="card-title"><div><h2>Tài khoản dùng thử</h2><p>Bấm email để điền sẵn · mật khẩu chung Demo@@123</p></div></header>
+        <div class="table-wrap">
+            <table class="portal-table">
+                <thead><tr><th>Email</th><th>Vai trò</th><th>Đơn vị</th></tr></thead>
+                <tbody>
+                    @foreach (var account in demoAccounts)
+                    {
+                        <tr>
+                            <td><button type="button" class="portal-link" data-demo-email="@account.Email">@account.Email</button></td>
+                            <td>@account.Role.Label()</td>
+                            <td>@account.Company</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+@if (Environment.IsDevelopment()) { <p class="auth-foot">Phiên bản demo · dữ liệu giả lập</p> }
+
+@code {
+    [SupplyParameterFromQuery] public string? Step { get; set; }
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+    [SupplyParameterFromQuery] public bool Activated { get; set; }
+    [SupplyParameterFromQuery] public bool Sent { get; set; }
+    private readonly (PortalRole Role, string Email, string Company)[] demoAccounts =
+    [
+        (PortalRole.Admin, "admin@fts.vn", "FTS"),
+        (PortalRole.Leader, "trang.pham@minhan.vn", "Công ty Minh An"),
+        (PortalRole.Member, "hung.do@minhan.vn", "Công ty Minh An"),
+        (PortalRole.Leader, "nam.vu@thanhlong.vn", "Công ty Thành Long")
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Portal.HasSession())
+            Navigation.NavigateTo("/");
+    }
+
+}

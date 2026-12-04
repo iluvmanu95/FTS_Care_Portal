@@ -1,0 +1,55 @@
+@page "/customers"
+@attribute [Authorize(Roles = "Admin")]
+@inherits PortalPage
+
+<PageTitle>Khách hàng · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    <header class="portal-heading">
+        <div><h1>Khách hàng</h1><p>Theo dõi dịch vụ, người dùng và yêu cầu của từng khách hàng.</p></div>
+        <RadzenButton Text="Thêm khách hàng" Click="@(() => Open<CustomerForm>("Thêm khách hàng"))" />
+    </header>
+    <section class="portal-card">
+        <div class="portal-filters">
+            <input class="form-control" type="search" placeholder="Tìm theo mã hoặc tên khách hàng" aria-label="Tìm khách hàng" @bind="search" @bind:event="oninput" />
+        </div>
+        <RadzenDataGrid Data="Filtered(view)" TItem="Customer" AllowPaging="true" PageSize="12" EmptyText="Không có khách hàng phù hợp.">
+            <Columns>
+                <RadzenDataGridColumn TItem="Customer" Property="Code" Title="Mã" />
+                <RadzenDataGridColumn TItem="Customer" Title="Khách hàng">
+                    <Template Context="customer">
+                        <button class="portal-link" @onclick="() => Open<CustomerDetail>(customer.Name, new() { [nameof(CustomerDetail.Code)] = customer.Code })">@customer.Name</button>
+                        <small class="cell-note">Từ @customer.Since.ToString("dd/MM/yyyy")</small>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Dịch vụ">
+                    <Template Context="customer">@string.Join(", ", view.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Leader">
+                    <Template Context="customer">@string.Join(", ", view.Users.Where(u => u.Company == customer.Code && u.Role == PortalRole.Leader).Select(u => u.Name))</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Người dùng">
+                    <Template Context="customer">@view.Users.Count(u => u.Company == customer.Code && u.Activated && !u.Locked) / @view.Users.Count(u => u.Company == customer.Code)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Yêu cầu mở">
+                    <Template Context="customer">@view.Tickets.Count(t => t.Company == customer.Code && t.State != TicketState.Closed)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Chờ khách hàng">
+                    <Template Context="customer">@view.Tickets.Count(t => t.Company == customer.Code && t.State is TicketState.AwaitingApproval or TicketState.AwaitingConfirmation)</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Điểm TB">
+                    <Template Context="customer">@(view.Reviews.Where(r => r.Company == customer.Code).Select(r => (double?)r.ServiceScore).Average()?.ToString("0.0") ?? "—")</Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Customer" Title="Đăng nhập gần nhất">
+                    <Template Context="customer">@(view.Users.Where(u => u.Company == customer.Code).Max(u => u.LastLogin)?.LocalDate() ?? "—")</Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+}
+
+@code {
+    private string search = "";
+    private IEnumerable<Customer> Filtered(PortalView view) => view.Customers.Where(c =>
+        (c.Code + " " + c.Name).Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+}

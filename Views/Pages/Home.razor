@@ -1,0 +1,164 @@
+@page "/"
+@attribute [Authorize]
+@inherits PortalPage
+@using FTS_Care_Portal.Views.Pages.Admin
+@using FTS_Care_Portal.Views.Pages.Reviews
+@using FTS_Care_Portal.Views.Pages.Services
+@using FTS_Care_Portal.Views.Pages.Tickets
+
+<PageTitle>Tổng quan · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    var admin = view.Me.Role == PortalRole.Admin;
+    var leader = view.Me.Role == PortalRole.Leader;
+    var open = view.Tickets.Where(t => t.State != TicketState.Closed).ToArray();
+    var confirm = open.Where(t => t.State == TicketState.AwaitingConfirmation).ToArray();
+    var approve = open.Where(t => t.State == TicketState.AwaitingApproval).ToArray();
+    var unassigned = open.Where(t => t.Employee is null).ToArray();
+    var unread = view.Notices.Count(n => !view.Reads.Contains(n.Id));
+    <header class="portal-heading">
+        <div>
+            <h1>@(admin ? "Tổng quan quản trị" : leader ? "Tổng quan công ty" : "Tổng quan")</h1>
+            <p>@(admin ? "Theo dõi khách hàng, yêu cầu hỗ trợ và hoạt động đăng nhập." :
+                leader ? view.Customers.FirstOrDefault()?.Name : $"Xin chào {view.Me.Name}. Theo dõi yêu cầu và cập nhật dịch vụ.")</p>
+        </div>
+        <div class="portal-actions">
+            @if (admin)
+            {
+                <a class="btn btn-outline-primary btn-sm" href="/customers">Danh sách khách hàng</a>
+                <RadzenButton Text="Thêm khách hàng" Click="@(() => Open<CustomerForm>("Thêm khách hàng"))" />
+            }
+            else
+            {
+                @if (!leader) { <RadzenButton Text="Gửi đánh giá" Variant="Variant.Outlined" Click="@(() => Open<ReviewForm>("Gửi đánh giá"))" /> }
+                <RadzenButton Text="Đề xuất nâng cấp" Variant="Variant.Outlined" Click="@(() => Create(TicketKind.Upgrade))" />
+                <RadzenButton Text="Báo sự cố" Click="@(() => Create(TicketKind.Issue))" />
+            }
+        </div>
+    </header>
+    <div class="portal-kpis">
+        @if (admin)
+        {
+            <div class="portal-card"><span>Khách hàng đang hoạt động</span><strong>@view.Customers.Length / @view.Customers.Length</strong><small>@view.Users.Count(u => u.Role != PortalRole.Admin && u.Activated && !u.Locked) người dùng đang hoạt động</small></div>
+        }
+        <div class="portal-card"><span>Yêu cầu đang mở</span><strong>@open.Length</strong><small>@(admin ? $"{unassigned.Length} yêu cầu chưa phân công" : leader ? "Của toàn công ty" : "Do bạn gửi, chưa đóng")</small></div>
+        @if (admin)
+        {
+            <div class="portal-card"><span>Chờ khách hàng phản hồi</span><strong>@(confirm.Length + approve.Length)</strong><small>Xác nhận khắc phục hoặc duyệt đề xuất</small></div>
+            <div class="portal-card"><span>Điểm đánh giá TB</span><strong>@(view.Reviews.Select(r => (double?)r.ServiceScore).Average()?.ToString("0.0") ?? "—") / 5</strong><small>@view.Reviews.Length lượt đánh giá</small></div>
+        }
+        else
+        {
+            <div class="portal-card"><span>Chờ xác nhận khắc phục</span><strong>@confirm.Length</strong><small>Xác nhận kết quả xử lý</small></div>
+            <div class="portal-card"><span>Đề xuất chờ @(leader ? "bạn" : "Leader") duyệt</span><strong>@approve.Length</strong><small>Phương án nâng cấp từ FTS</small></div>
+            @if (leader)
+            {
+                <div class="portal-card"><span>Thành viên hoạt động</span><strong>@view.Users.Count(u => u.Activated && !u.Locked) / @view.Users.Length</strong><small>Tài khoản truy cập cổng</small></div>
+            }
+            else
+            {
+                <div class="portal-card"><span>Cập nhật chưa đọc</span><strong>@unread</strong><small>Phiên bản mới và lịch bảo trì</small></div>
+            }
+        }
+    </div>
+    @if (admin && unassigned.Length > 0)
+    {
+        <div class="alert alert-info"><span>Có @unassigned.Length yêu cầu chưa phân công đầu mối: @string.Join(", ", unassigned.Select(t => t.Id)).</span> <a href="/tickets?unassigned=true">Phân công ngay</a></div>
+    }
+    @if (leader && approve.Length > 0)
+    {
+        <div class="alert alert-info">Có @approve.Length đề xuất đang chờ bạn duyệt. <a href="/tickets?state=AwaitingApproval">Xem và duyệt</a></div>
+    }
+    @if (!admin && !leader && confirm.Length > 0)
+    {
+        <div class="alert alert-info">Có @confirm.Length yêu cầu đang chờ bạn xác nhận. <a href="/tickets?state=AwaitingConfirmation">Xem yêu cầu</a></div>
+    }
+    <div class="portal-columns">
+        @if (admin)
+        {
+            <section class="portal-card">
+                <div class="card-title"><div><h2>Tình hình theo khách hàng</h2><p>Yêu cầu đang mở và lần đăng nhập gần nhất</p></div><a href="/customers">Xem tất cả</a></div>
+                <div class="table-wrap"><table class="portal-table">
+                    <thead><tr><th>Khách hàng</th><th>Đang mở</th><th>Chưa phân công</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var customer in view.Customers)
+                        {
+                            <tr><td><button class="portal-link" @onclick="() => Open<CustomerDetail>(customer.Name, new() { [nameof(CustomerDetail.Code)] = customer.Code })">@customer.Name</button>
+                                <small class="cell-note">@string.Join(", ", view.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</small></td>
+                                <td>@open.Count(t => t.Company == customer.Code)</td><td>@unassigned.Count(t => t.Company == customer.Code)</td>
+                                <td class="nowrap">@(view.Users.Where(u => u.Company == customer.Code).Max(u => u.LastLogin)?.LocalDate("HH:mm d/M/yy") ?? "—")</td>
+                                <td><span class="status-chip chip-ok">Hoạt động</span></td></tr>
+                        }
+                    </tbody>
+                </table></div>
+            </section>
+        }
+        <section class="portal-card">
+            <div class="card-title">
+                <div><h2>@(admin ? "Yêu cầu mới nhất" : leader ? "Yêu cầu gần đây của công ty" : "Yêu cầu gần đây")</h2>
+                    <p>@(admin ? "Từ tất cả khách hàng" : leader ? "Kèm người gửi" : "Sắp xếp theo ngày gửi mới nhất")</p></div>
+                <a href="/tickets">Xem tất cả</a>
+            </div>
+            @if (view.Tickets.Length == 0) { <p class="portal-empty">Chưa có yêu cầu.</p> }
+            else
+            {
+                <div class="table-wrap"><table class="portal-table">
+                    <thead><tr><th>Mã</th><th>Tiêu đề</th><th>Trạng thái</th></tr></thead>
+                    <tbody>
+                        @foreach (var ticket in view.Tickets.Take(5))
+                        {
+                            var service = view.Services.FirstOrDefault(s => s.Code == ticket.Project)?.Name ?? ticket.Project;
+                            <tr>
+                                <td class="nowrap">@ticket.Id</td>
+                                <td><button class="portal-link" @onclick="() => Detail(ticket.Id)">@ticket.Title</button>
+                                    <small class="cell-note">@(admin ? Company(ticket.Company) + " · " : "")@service@(leader ? " · " + Person(ticket.AuthorId) : "") · @ticket.Date.LocalDate("d/M/yy")</small></td>
+                                <td><span class="status-chip" data-state="@ticket.State">@ticket.State.Label()</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table></div>
+            }
+        </section>
+        @if (!admin)
+        {
+            <section class="portal-card">
+                <div class="card-title"><div><h2>Cập nhật dịch vụ</h2><p>Phiên bản mới và lịch bảo trì</p></div><a href="/updates">Xem tất cả</a></div>
+                @if (view.Notices.Length == 0) { <p class="portal-empty">Chưa có cập nhật.</p> }
+                @foreach (var notice in view.Notices.Take(5))
+                {
+                    <article class="portal-list-item">
+                        <div><button class="portal-link" @onclick="() => Notice(notice)">@notice.Title</button>
+                             <small class="cell-note">@notice.Date.LocalDate("dd/MM/yyyy") · @notice.Kind</small></div>
+                        @if (!view.Reads.Contains(notice.Id)) { <span class="status-chip">Mới</span> }
+                    </article>
+                }
+            </section>
+        }
+    </div>
+    @if (leader)
+    {
+        <section class="portal-card mt-3">
+            <div class="card-title"><div><h2>Thành viên</h2><p>Số yêu cầu đã gửi và lần đăng nhập gần nhất</p></div><a href="/members">Quản lý thành viên</a></div>
+            <div class="table-wrap"><table class="portal-table">
+                <thead><tr><th>Họ tên</th><th>Vai trò</th><th>Yêu cầu</th><th>Đăng nhập gần nhất</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var user in view.Users)
+                    {
+                        <tr><td>@user.Name<small class="cell-note">@user.Title</small></td><td>@user.Role.Label()</td><td>@view.Tickets.Count(t => t.AuthorId == user.Id)</td>
+                            <td>@(user.LastLogin?.LocalDate() ?? "—")</td>
+                            <td><span class="status-chip @(user.Locked ? "chip-bad" : user.Activated ? "chip-ok" : "chip-warn")">@(user.Locked ? "Đã khóa" : user.Activated ? "Hoạt động" : "Chờ kích hoạt")</span></td></tr>
+                    }
+                </tbody>
+            </table></div>
+        </section>
+    }
+}
+
+@code {
+    private Task Create(TicketKind kind) => Open<TicketForm>(kind == TicketKind.Issue ? "Báo sự cố" : "Đề xuất nâng cấp",
+        new() { [nameof(TicketForm.Kind)] = kind });
+
+    private Task Detail(string id) => Open<TicketDetail>(id, new() { [nameof(TicketDetail.Id)] = id });
+
+    private Task Notice(ServiceNotice notice) => Open<UpdateDetail>(notice.Kind, new() { [nameof(UpdateDetail.Id)] = notice.Id });
+}

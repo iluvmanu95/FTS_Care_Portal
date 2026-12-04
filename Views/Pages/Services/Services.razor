@@ -1,0 +1,39 @@
+@page "/services"
+@attribute [Authorize(Roles = "Leader,Member")]
+@inherits PortalPage
+@using FTS_Care_Portal.Views.Pages.Tickets
+
+<PageTitle>Dịch vụ · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    <header class="portal-heading">
+        <div><h1>@(view.Me.Role == PortalRole.Leader ? "Dịch vụ của công ty" : "Dịch vụ của tôi")</h1><p>Phần mềm đang sử dụng và đầu mối phụ trách dự án.</p></div>
+    </header>
+    <div class="portal-columns services-columns">
+        @foreach (var service in view.Services)
+        {
+            <section class="portal-card">
+                <div class="card-title">
+                    <div><h2>@service.Name</h2><p>@service.Project</p></div>
+                    <span class="status-chip chip-ok">Đang sử dụng</span>
+                </div>
+                <dl class="portal-info">
+                    <div><dt>Mô tả</dt><dd>@service.Description</dd></div>
+                    <div><dt>Phiên bản</dt><dd>@service.Version</dd></div>
+                    <div><dt>Đầu mối FTS</dt><dd>@service.Contact</dd></div>
+                    <div><dt>Yêu cầu đang mở</dt><dd>@view.Tickets.Count(t => t.Project == service.Code && t.State != TicketState.Closed)</dd></div>
+                </dl>
+                <div class="portal-actions">
+                    <RadzenButton Text="Báo sự cố" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Issue))" />
+                    <RadzenButton Text="Đề xuất nâng cấp" Variant="Variant.Outlined" Click="@(() => Create(service.Code, TicketKind.Upgrade))" />
+                </div>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    private Task Create(string project, TicketKind kind) => Open<TicketForm>(
+        kind == TicketKind.Issue ? "Báo sự cố" : "Đề xuất nâng cấp",
+        new() { [nameof(TicketForm.Kind)] = kind, [nameof(TicketForm.ProjectCode)] = project });
+}

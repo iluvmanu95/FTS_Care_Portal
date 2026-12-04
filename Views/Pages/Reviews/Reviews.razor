@@ -1,0 +1,41 @@
+@page "/reviews"
+@attribute [Authorize]
+@inherits PortalPage
+
+<PageTitle>Đánh giá · FTS Care Portal</PageTitle>
+@if (View is { } view)
+{
+    <header class="portal-heading">
+        <div><h1>Đánh giá trải nghiệm</h1><p>Phản hồi về dịch vụ và nhân viên hỗ trợ FTS.</p></div>
+        @if (view.Me.Role != PortalRole.Admin)
+        {
+            <RadzenButton Text="Gửi đánh giá" Click="@(() => Open<ReviewForm>("Gửi đánh giá"))" />
+        }
+    </header>
+    <section class="portal-card">
+        <h2>@(view.Me.Role == PortalRole.Admin ? "Tất cả đánh giá" : "Đánh giá đã gửi")</h2>
+        <p>@view.Reviews.Length đánh giá · Dịch vụ @Average(view.Reviews, r => r.ServiceScore) · Nhân viên @Average(view.Reviews, r => r.StaffScore)</p>
+        <RadzenDataGrid Data="view.Reviews" TItem="Review" AllowPaging="true" PageSize="12" EmptyText="Chưa có đánh giá nào.">
+            <Columns>
+                <RadzenDataGridColumn TItem="Review" Property="Id" Title="Mã" />
+                @if (view.Me.Role == PortalRole.Admin)
+                {
+                    <RadzenDataGridColumn TItem="Review" Title="Khách hàng"><Template Context="row">@Company(row.Company)</Template></RadzenDataGridColumn>
+                }
+                <RadzenDataGridColumn TItem="Review" Title="Dự án"><Template Context="row">@Project(row.Project)</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Review" Property="TicketId" Title="Yêu cầu" />
+                <RadzenDataGridColumn TItem="Review" Title="Người gửi"><Template Context="row">@Person(row.AuthorId)</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Review" Property="Employee" Title="Đầu mối" />
+                <RadzenDataGridColumn TItem="Review" Title="Dịch vụ"><Template Context="row">@row.ServiceScore/5</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Review" Title="Nhân viên"><Template Context="row">@row.StaffScore/5</Template></RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Review" Property="Note" Title="Nhận xét" />
+                <RadzenDataGridColumn TItem="Review" Title="Ngày"><Template Context="row">@row.Date.LocalDate()</Template></RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+}
+
+@code {
+    private static string Average(Review[] reviews, Func<Review, int> score) =>
+        reviews.Length == 0 ? "—" : $"{reviews.Average(score):0.0}/5";
+}

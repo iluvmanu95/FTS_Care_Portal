@@ -1,0 +1,14 @@
+# Visual Studio local settings
+.vs/
+*.user
+*.suo
+
+# .NET build outputs
+[Bb]in/
+[Oo]bj/
+TestResults/
+
+# Tests and local Markdown notes
+tests/
+*.md
+!README.md

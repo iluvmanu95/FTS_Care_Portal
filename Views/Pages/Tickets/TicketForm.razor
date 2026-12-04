@@ -1,0 +1,43 @@
+@inherits PortalDialog
+
+@if (Error is not null) { <p class="text-danger" role="alert">@Error</p> }
+<form class="portal-form" @onsubmit="Save" @onsubmit:preventDefault>
+    <label>Tiêu đề <input class="form-control" @bind="title" maxlength="120" required /></label>
+    <label>Dự án
+        <select class="form-select" @bind="project" required>
+            <option value="">Chọn dự án</option>
+            @foreach (var service in services) { <option value="@service.Code">@service.Project</option> }
+        </select>
+    </label>
+    <label>@(Kind == TicketKind.Issue ? "Mô tả sự cố" : "Nhu cầu và kết quả mong đợi")
+        <textarea class="form-control" @bind="body" maxlength="1800" rows="4" required></textarea>
+    </label>
+    @if (Kind == TicketKind.Issue)
+    {
+        <label>Mức độ ảnh hưởng
+            <select class="form-select" @bind="severity" required>
+                <option value="">Chọn mức độ</option>
+                @foreach (var value in PortalService.Severities) { <option value="@value">@value</option> }
+            </select>
+        </label>
+    }
+    <div class="portal-actions">
+        <RadzenButton Text="Hủy" Variant="Variant.Outlined" Click="@(() => Dialog.Close())" Disabled="Busy" />
+        <RadzenButton Text="Gửi yêu cầu" ButtonType="ButtonType.Submit" Disabled="Busy" />
+    </div>
+</form>
+
+@code {
+    [Parameter] public TicketKind Kind { get; set; }
+    [Parameter] public string ProjectCode { get; set; } = "";
+    private FTS_Care_Portal.Models.ServiceCatalogItem[] services = [];
+    private string title = "", project = "", body = "", severity = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        project = ProjectCode;
+        services = (await Portal.View())?.Services ?? [];
+    }
+
+    private Task Save() => Submit(async () => "Đã gửi yêu cầu " + await Portal.CreateTicket(Kind, project, title, body, severity) + ".");
+}

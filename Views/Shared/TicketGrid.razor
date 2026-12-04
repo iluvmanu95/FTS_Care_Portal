@@ -1,0 +1,51 @@
+<RadzenDataGrid class="@(View.Me.Role == PortalRole.Admin ? "ticket-grid ticket-grid-admin" : "ticket-grid")"
+                Data="Items" TItem="Ticket" AllowPaging="true" PageSize="12" AllowSorting="true" EmptyText="Chưa có yêu cầu.">
+    <Columns>
+        <RadzenDataGridColumn TItem="Ticket" Property="Id" Title="Mã" Width="82px">
+            <Template Context="ticket"><button class="portal-link ticket-code" @onclick="() => Open.InvokeAsync(ticket.Id)">@ticket.Id</button></Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Ticket" Property="Title" Title="Tiêu đề">
+            <Template Context="ticket">
+                <button class="portal-link" @onclick="() => Open.InvokeAsync(ticket.Id)">@ticket.Title</button>
+                @if (ticket.Severity is not null) { <small class="cell-note">@ticket.Severity</small> }
+            </Template>
+        </RadzenDataGridColumn>
+        @if (View.Me.Role == PortalRole.Admin)
+        {
+            <RadzenDataGridColumn TItem="Ticket" Property="Company" Title="Khách hàng" Width="150px">
+                <Template Context="ticket">@(View.Customers.FirstOrDefault(c => c.Code == ticket.Company)?.Name ?? ticket.Company)</Template>
+            </RadzenDataGridColumn>
+        }
+        <RadzenDataGridColumn TItem="Ticket" Property="Project" Title="Dịch vụ" Width="100px">
+            <Template Context="ticket">@ServiceName(ticket.Project)</Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Ticket" Property="Kind" Title="Loại" Width="92px">
+            <Template Context="ticket">@ticket.Kind.Label()</Template>
+        </RadzenDataGridColumn>
+        @if (View.Me.Role != PortalRole.Member)
+        {
+            <RadzenDataGridColumn TItem="Ticket" Title="Người gửi" Width="125px">
+                <Template Context="ticket">@(View.Users.FirstOrDefault(u => u.Id == ticket.AuthorId)?.Name ?? "—")</Template>
+            </RadzenDataGridColumn>
+        }
+        <RadzenDataGridColumn TItem="Ticket" Property="Date" Title="Ngày gửi" Width="105px">
+            <Template Context="ticket">@ticket.Date.LocalDate("d/M/yy")</Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Ticket" Property="Employee" Title="Đầu mối FTS" Width="135px">
+            <Template Context="ticket">
+                @if (ticket.Employee is null) { <span class="status-chip chip-warn">Chưa phân công</span> }
+                else { @ticket.Employee }
+            </Template>
+        </RadzenDataGridColumn>
+        <RadzenDataGridColumn TItem="Ticket" Property="State" Title="Trạng thái" Width="172px">
+            <Template Context="ticket"><span class="status-chip" data-state="@ticket.State">@ticket.State.Label()</span></Template>
+        </RadzenDataGridColumn>
+    </Columns>
+</RadzenDataGrid>
+
+@code {
+    [Parameter, EditorRequired] public PortalView View { get; set; } = default!;
+    [Parameter, EditorRequired] public IEnumerable<Ticket> Items { get; set; } = [];
+    [Parameter] public EventCallback<string> Open { get; set; }
+    private string ServiceName(string code) => View.Services.FirstOrDefault(s => s.Code == code)?.Name ?? code;
+}

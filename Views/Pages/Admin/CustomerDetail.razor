@@ -1,0 +1,29 @@
+@inherits PortalDialog
+
+@if (view is { } current && current.Customers.SingleOrDefault(c => c.Code == Code) is { } customer)
+{
+    <p><strong>@customer.Code</strong> · @string.Join(", ", current.Services.Where(s => customer.Services.Contains(s.Code)).Select(s => s.Name))</p>
+    <RadzenDataGrid Data="current.Users.Where(u => u.Company == Code)" TItem="UserInfo" EmptyText="Chưa có tài khoản.">
+        <Columns>
+            <RadzenDataGridColumn TItem="UserInfo" Property="Name" Title="Họ tên" />
+            <RadzenDataGridColumn TItem="UserInfo" Property="Email" Title="Email" />
+            <RadzenDataGridColumn TItem="UserInfo" Title="Vai trò"><Template Context="user">@user.Role.Label()</Template></RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+    <div class="portal-actions mt-3">
+        <a class="btn btn-outline-secondary" href="@("/users?company=" + Code)" @onclick="() => Dialog.Close()">Quản lý người dùng</a>
+        <RadzenButton Text="Thêm tài khoản" Click="AddUser" />
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Code { get; set; } = "";
+    private PortalView? view;
+    protected override async Task OnInitializedAsync() => view = await Portal.View();
+
+    private async Task AddUser()
+    {
+        await Dialog.OpenAsync<UserForm>("Thêm tài khoản", new() { [nameof(UserForm.CompanyCode)] = Code });
+        view = await Portal.View();
+    }
+}
