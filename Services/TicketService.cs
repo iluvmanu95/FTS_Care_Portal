@@ -92,7 +92,10 @@ public sealed class TicketService(PortalStore store, PortalService portal, TimeP
         return ticket;
     }
 
-    private void SaveTicket(Ticket ticket, TicketState next, string? employee, string author, string note) =>
-        store.Tickets[ticket.Id] = ticket with { State = next, Employee = employee,
-            Events = [.. ticket.Events, new(author, note, Now)] };
+    private void SaveTicket(Ticket ticket, TicketState next, string? employee, string author, string note)
+    {
+        store.Tickets[ticket.Id] = new(ticket.Id, ticket.AuthorId, ticket.Company, ticket.Project,
+            ticket.Kind, ticket.Title, ticket.Body, ticket.Severity, ticket.Date, next, employee,
+            [.. ticket.Events, new(author, note, Now)]);
+    }
 }

@@ -34,6 +34,6 @@ public sealed class NoticeService(PortalStore store, PortalService portal, TimeP
                 store.Reads[user.Id] = reads = [];
             reads.Add(id);
         }
-        return notice;
+        return notice.Copy();
     });
 }

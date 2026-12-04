@@ -29,9 +29,14 @@ internal static class DemoSeed
             var id = Guid.NewGuid();
             userIds.Add(Text(row, "id"), id);
             var user = new PortalUser(id, Text(row, "email"), Text(row, "name"), Text(row, "title"),
-                Enum.Parse<PortalRole>(Text(row, "role"), ignoreCase: true), Optional(row, "company"),
-                Locked: Text(row, "status") == "locked", LastLogin: Date(row, "lastLogin"), IsDemo: true);
-            store.Users.Add(id, user with { PasswordHash = hasher.HashPassword(user, "Demo@123") });
+                Enum.Parse<PortalRole>(Text(row, "role"), ignoreCase: true), Optional(row, "company"))
+            {
+                Locked = Text(row, "status") == "locked",
+                LastLogin = Date(row, "lastLogin"),
+                IsDemo = true
+            };
+            user.PasswordHash = hasher.HashPassword(user, "Demo@123");
+            store.Users.Add(id, user);
         }
 
         foreach (var row in Rows("tickets"))

@@ -37,7 +37,11 @@ public sealed class UserService(PortalStore store, PortalService portal, AuthSer
                 Require(role is PortalRole.Member or PortalRole.Leader, "Vai trò không hợp lệ.");
                 nextRole = role;
             }
-            store.Users[id] = user with { Name = Field(name, 80, "Họ tên"), Title = Field(title, 80, "Chức danh", true), Role = nextRole };
+            var updated = user.Copy();
+            updated.Name = Field(name, 80, "Họ tên");
+            updated.Title = Field(title, 80, "Chức danh", true);
+            updated.Role = nextRole;
+            store.Users[id] = updated;
             if (user.Role != nextRole)
                 auth.Revoke(id);
             return true;
@@ -54,7 +58,11 @@ public sealed class UserService(PortalStore store, PortalService portal, AuthSer
                 store.Users.Values.Count(u => u.Company == user.Company && u.Role == PortalRole.Leader && !u.Locked && u.PasswordHash is not null) == 1 &&
                 user.PasswordHash is not null)
                 Require(confirmed, "Đây là Leader hoạt động cuối cùng. Hãy xác nhận trước khi khóa.");
-            store.Users[id] = user with { Locked = locked, Failures = 0, LockUntil = null };
+            var updated = user.Copy();
+            updated.Locked = locked;
+            updated.Failures = 0;
+            updated.LockUntil = null;
+            store.Users[id] = updated;
             if (locked)
                 auth.Revoke(id);
             return true;

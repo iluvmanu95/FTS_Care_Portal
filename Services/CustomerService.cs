@@ -33,7 +33,9 @@ public sealed class CustomerService(PortalStore store, PortalService portal, Aut
         if (!store.Customers.TryGetValue(code, out var customer))
             throw new PortalException("Khách hàng không tồn tại.");
 
-        store.Customers[code] = customer with { Suspended = suspended };
+        var updated = customer.Copy();
+        updated.Suspended = suspended;
+        store.Customers[code] = updated;
         if (suspended)
             foreach (var user in store.Users.Values.Where(user => user.Company == code))
                 auth.Revoke(user.Id);

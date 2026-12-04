@@ -20,23 +20,24 @@ public sealed class PortalService(PortalStore store, AuthService auth, Authentic
 
             var admin = user.Role == PortalRole.Admin;
             var member = user.Role == PortalRole.Member;
-            var services = PortalStore.Services.Where(s => admin || InProject(user, s.Code)).ToArray();
-            var notices = store.Notices.Values.Where(n => services.Any(s => s.Code == n.Project)).OrderByDescending(n => n.Date).ToArray();
+            var services = PortalStore.Services.Where(s => admin || InProject(user, s.Code)).Select(s => s.Copy()).ToArray();
+            var notices = store.Notices.Values.Where(n => services.Any(s => s.Code == n.Project))
+                .OrderByDescending(n => n.Date).Select(n => n.Copy()).ToArray();
             var users = store.Users.Values.Where(u => admin || (u.Company == user.Company &&
                     (!member || u.Id == user.Id || u.Role == PortalRole.Leader)))
-                .Select(UserInfo.From)
-                .Select(u => member && u.Id != user.Id ? u with { Email = "", LastLogin = null } : u)
+                .Select(u => UserInfo.From(u, hideContact: member && u.Id != user.Id))
                 .ToArray();
             var reads = store.Reads.TryGetValue(user.Id, out var ids) ? ids.ToHashSet() : [];
-            var tickets = store.Tickets.Values.Where(t => Visible(user, t.Company, t.AuthorId)).OrderByDescending(t => t.Date).ToArray();
+            var tickets = store.Tickets.Values.Where(t => Visible(user, t.Company, t.AuthorId))
+                .OrderByDescending(t => t.Date).Select(t => t.Copy()).ToArray();
             var reviewed = store.Reviews.Where(r => r.TicketId is not null).Select(r => r.TicketId!).ToHashSet();
             return new(UserInfo.From(user),
-                store.Customers.Values.Where(c => admin || c.Code == user.Company).Select(c => c with { Services = [..c.Services] }).ToArray(),
+                store.Customers.Values.Where(c => admin || c.Code == user.Company).Select(c => c.Copy()).ToArray(),
                 users, services,
                 tickets,
-                store.Reviews.Where(r => Visible(user, r.Company, r.AuthorId)).OrderByDescending(r => r.Date).ToArray(),
+                store.Reviews.Where(r => Visible(user, r.Company, r.AuthorId)).OrderByDescending(r => r.Date).Select(r => r.Copy()).ToArray(),
                 tickets.Where(t => reviewed.Contains(t.Id)).Select(t => t.Id).ToHashSet(),
-                notices, reads, member ? [] : store.Logs.Where(l => admin || l.Company == user.Company).ToArray());
+                notices, reads, member ? [] : store.Logs.Where(l => admin || l.Company == user.Company).Select(l => l.Copy()).ToArray());
         }
     }
 

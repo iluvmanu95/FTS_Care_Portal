@@ -37,8 +37,10 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
             if (password.Length > 128 || hasher.VerifyHashedPassword(user, user.PasswordHash, password) == PasswordVerificationResult.Failed)
             {
                 var failures = user.Failures + 1;
-                store.Users[user.Id] = user with { Failures = failures >= 5 ? 0 : failures,
-                    LockUntil = failures >= 5 ? now.AddMinutes(5) : null };
+                var updated = user.Copy();
+                updated.Failures = failures >= 5 ? 0 : failures;
+                updated.LockUntil = failures >= 5 ? now.AddMinutes(5) : null;
+                store.Users[user.Id] = updated;
                 store.Log(user, user.Email, "Sai mật khẩu", now);
                 throw new PortalException("Thông tin đăng nhập không hợp lệ hoặc tài khoản đang bị khóa.");
             }
@@ -51,7 +53,10 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
 
             if (previous is Guid old)
                 challenges.Remove(old);
-            store.Users[user.Id] = user with { Failures = 0, LockUntil = null };
+            var authenticated = user.Copy();
+            authenticated.Failures = 0;
+            authenticated.LockUntil = null;
+            store.Users[user.Id] = authenticated;
             address = user.Email;
             otp = NewOtp(user.Id, now, 0);
             challenges.Add(challenge, otp);
@@ -149,7 +154,9 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
             challenges.Remove(key);
             var id = Guid.NewGuid();
             sessions.Add(id, new(user.Id, now));
-            store.Users[user.Id] = user with { LastLogin = now };
+            var signedIn = user.Copy();
+            signedIn.LastLogin = now;
+            store.Users[user.Id] = signedIn;
             store.Log(user, user.Email, "Đăng nhập thành công", now, "Xác thực OTP email");
             return new(new ClaimsIdentity([
                 new Claim("portal-session", id.ToString()),
@@ -234,7 +241,9 @@ public sealed class AuthService(PortalStore store, EmailService email, TimeProvi
             if (!invitations.TryGetValue(token, out var invite) || invite.Until <= Now ||
                 !store.Users.TryGetValue(invite.UserId, out var user) || user.Locked || user.PasswordHash is not null)
                 throw new PortalException("Link kích hoạt không hợp lệ hoặc đã hết hạn.");
-            store.Users[user.Id] = user with { PasswordHash = hasher.HashPassword(user, password) };
+            var activated = user.Copy();
+            activated.PasswordHash = hasher.HashPassword(user, password);
+            store.Users[user.Id] = activated;
             invitations.Remove(token);
         }
     }
